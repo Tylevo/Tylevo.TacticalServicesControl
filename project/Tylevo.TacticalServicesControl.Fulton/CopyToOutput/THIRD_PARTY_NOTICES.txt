@@ -1,0 +1,11 @@
+Tylevo Tactical Services Control - Fulton add-on: third-party notices
+
+The TSC Fulton add-on (this folder) is part of Tylevo Tactical Services Control and needs it.
+TSC's own notices are in BepInEx/plugins/Tylevo.TacticalServicesControl.
+
+Fulton pickup aircraft: "Lockheed P2V Neptune" by helijah.
+Author: helijah (https://sketchfab.com/helijah)
+Source: https://sketchfab.com/3d-models/lockheed-p2v-neptune-3ddd00be9a31482785c6882f36686171
+License: Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
+Shipped in this folder as the Neptune asset in assets/content/fulton/fulton_props.json with fulton_neptune_albedo.jpg, fulton_neptune_normal.png and fulton_neptune_mask.png (a repaint of the model's own texture, with a normal map and mask made for TSC).
+Changes: converted to TSC's runtime mesh format; landing gear and open gear doors removed and the bays skinned over; cockpit interior, instruments, seats and ventral radome removed; radial engines decimated; propellers separated to spin; reoriented, anchored for the Skyhook yoke and given light points; paint weathered, its US national and unit markings painted over and a bort number added. The model remains under CC BY 4.0; TSC's CC BY-NC license does not apply to it.

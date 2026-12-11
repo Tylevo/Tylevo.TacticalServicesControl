@@ -15,9 +15,13 @@ public class FireSupportSettingsPacket : INetSerializable
 	public int PriorityExfilCostRoubles;
 	public int UavCostRoubles;
 	public int FocusedSweepCostRoubles;
+	/// <summary>Sent in the version 4 tail, after the service currencies.</summary>
+	public int MortarCostRoubles;
 	public bool EnablePriorityExfil;
 	public bool EnableDoublePass;
 	public bool EnableFocusedSweep;
+	/// <summary>Sent in the version 4 tail. True only when the host can start Mortar strikes.</summary>
+	public bool EnableMortar;
 	public int UavDurationSeconds;
 	public float UavScanIntervalSeconds;
 	public float UavRangeMeters;
@@ -39,7 +43,12 @@ public class FireSupportSettingsPacket : INetSerializable
 	public string ServerConfigUrl;
 	public PaymentCurrency PaymentCurrency;
 	public Dictionary<string, string> ServiceCurrencies = new();
-	public const int ServiceCurrencyTailBytes = 7 * sizeof(int);
+	/// <summary>The tail that a version 3 host writes: its version and six service currencies.</summary>
+	public const int ServiceCurrencyOnlyTailBytes = 7 * sizeof(int);
+	/// <summary>Added in version 4: Mortar currency, Mortar price and Mortar switch.</summary>
+	public const int MortarTailBytes = 2 * sizeof(int) + sizeof(bool);
+	/// <summary>The full tail that this version writes after the legacy version slot.</summary>
+	public const int ServiceCurrencyTailBytes = ServiceCurrencyOnlyTailBytes + MortarTailBytes;
 	private static readonly ESupportType[] s_services = { ESupportType.Strafe, ESupportType.DoubleStrafe,
 		ESupportType.Uav, ESupportType.FocusedSweep, ESupportType.Extract, ESupportType.PriorityExfil };
 	public int ServiceSemanticsVersion = FireSupportServiceSemantics.CurrentVersion;
@@ -103,6 +112,15 @@ public class FireSupportSettingsPacket : INetSerializable
 				string code = ServicePaymentPolicy.GetCurrencyCode(PaymentCurrency.ToString(), ServiceCurrencies, type);
 				writer.Put(PaymentCurrencyInfo.TryParse(code, out PaymentCurrency currency) ? (int)currency : -1);
 			}
+
+			if (FireSupportServiceSemantics.SupportsMortar(ServiceSemanticsVersion))
+			{
+				string mortarCode = ServicePaymentPolicy.GetCurrencyCode(
+					PaymentCurrency.ToString(), ServiceCurrencies, ESupportType.Mortar);
+				writer.Put(PaymentCurrencyInfo.TryParse(mortarCode, out PaymentCurrency mortarCurrency) ? (int)mortarCurrency : -1);
+				writer.Put(MortarCostRoubles);
+				writer.Put(EnableMortar);
+			}
 		}
 	}
 
@@ -148,17 +166,32 @@ public class FireSupportSettingsPacket : INetSerializable
 			? reader.GetInt()
 			: FireSupportServiceSemantics.LegacyVersion;
 		ServiceCurrencies = new Dictionary<string, string>();
+		MortarCostRoubles = 0;
+		EnableMortar = false;
 		if (reader.AvailableBytes != 0)
 		{
-			if (reader.AvailableBytes != ServiceCurrencyTailBytes) throw new InvalidOperationException("Invalid TSC currency settings payload.");
+			bool hasMortarTail = reader.AvailableBytes == ServiceCurrencyTailBytes;
+			if (!hasMortarTail && reader.AvailableBytes != ServiceCurrencyOnlyTailBytes)
+				throw new InvalidOperationException("Invalid TSC currency settings payload.");
 			int advertisedSemantics = reader.GetInt();
-			bool valid = FireSupportServiceSemantics.SupportsServiceCurrencies(advertisedSemantics);
+			bool valid = FireSupportServiceSemantics.SupportsServiceCurrencies(advertisedSemantics) &&
+				hasMortarTail == FireSupportServiceSemantics.SupportsMortar(advertisedSemantics);
 			foreach (ESupportType type in s_services)
 			{
 				PaymentCurrency currency = (PaymentCurrency)reader.GetInt();
 				valid &= PaymentCurrencyInfo.TryParse(currency.ToString(), out _);
 				ServiceCurrencies[ServicePaymentPolicy.GetServiceKey(type)] = currency.ToString();
 			}
+			if (hasMortarTail)
+			{
+				PaymentCurrency mortarCurrency = (PaymentCurrency)reader.GetInt();
+				valid &= PaymentCurrencyInfo.TryParse(mortarCurrency.ToString(), out _);
+				ServiceCurrencies[ServicePaymentPolicy.GetServiceKey(ESupportType.Mortar)] = mortarCurrency.ToString();
+				MortarCostRoubles = reader.GetInt();
+				EnableMortar = reader.GetBool();
+			}
+			// A version 3 host has no Mortar tail. Its settings read as legacy, so
+			// services stay locked until every peer runs the same TSC version.
 			ServiceSemanticsVersion = valid ? advertisedSemantics : FireSupportServiceSemantics.LegacyVersion;
 		}
 		if (!PaymentCurrencyInfo.TryParse(PaymentCurrency.ToString(), out _))

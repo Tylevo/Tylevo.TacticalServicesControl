@@ -175,6 +175,7 @@ $expectedProjects = @(
     "project/SamSWAT.FireSupport.Server/SamSWAT.FireSupport.Server.csproj",
     "project/SamSWAT.FireSupport.Fika.Interop/SamSWAT.FireSupport.Fika.Interop.csproj",
     "project/SamSWAT.FireSupport.Fika/SamSWAT.FireSupport.Fika.csproj",
+    "project/Tylevo.TacticalServicesControl.Fulton/Tylevo.TacticalServicesControl.Fulton.csproj",
     "project/Tylevo.TacticalServicesControl.RegressionTests/Tylevo.TacticalServicesControl.RegressionTests.csproj"
 )
 
@@ -197,16 +198,20 @@ $testsGuid = "2A1C7E6D-8D6F-4B81-A625-3DC7E3E0D44C"
 Assert-SolutionMapping -SolutionText $solutionText -ProjectGuid $coreGuid -SolutionConfiguration "SPT-4.1 Release" -ProjectConfiguration "SPT-4.1 Release"
 Assert-SolutionMapping -SolutionText $solutionText -ProjectGuid $serverGuid -SolutionConfiguration "SPT-4.1 Release" -ProjectConfiguration "SPT-4.1 Release"
 Assert-SolutionMapping -SolutionText $solutionText -ProjectGuid $interopGuid -SolutionConfiguration "Release" -ProjectConfiguration "Release"
-Assert-SolutionMapping -SolutionText $solutionText -ProjectGuid $interopGuid -SolutionConfiguration "SPT-4.0 Release" -ProjectConfiguration "SPT-4.0 Release"
 Assert-SolutionMapping -SolutionText $solutionText -ProjectGuid $interopGuid -SolutionConfiguration "SPT-4.1 Release" -ProjectConfiguration "SPT-4.1 Release"
-foreach ($configuration in @("Debug", "SPT-3.10 Release", "SPT-3.11 Release", "SPT-4.0 Release", "SPT-4.1 Release", "Release")) {
+foreach ($configuration in @("Debug", "SPT-4.1 Release", "Release")) {
     Assert-SolutionMapping -SolutionText $solutionText -ProjectGuid $bootstrapGuid -SolutionConfiguration $configuration -ProjectConfiguration $configuration
 }
 
 Assert-SolutionMapping -SolutionText $solutionText -ProjectGuid $testsGuid -SolutionConfiguration "Debug" -ProjectConfiguration "Debug"
 Assert-SolutionMapping -SolutionText $solutionText -ProjectGuid $testsGuid -SolutionConfiguration "Release" -ProjectConfiguration "Release"
-foreach ($configuration in @("SPT-3.10 Release", "SPT-3.11 Release", "SPT-4.0 Release", "SPT-4.1 Release")) {
+foreach ($configuration in @("SPT-4.1 Release")) {
     Assert-SolutionMapping -SolutionText $solutionText -ProjectGuid $testsGuid -SolutionConfiguration $configuration -ProjectConfiguration "Release"
+}
+
+$fultonGuid = "6B0F2D4E-9C3A-4F17-8E21-5A7D9C1B3E64"
+foreach ($configuration in @("Debug", "SPT-4.1 Release", "Release")) {
+    Assert-SolutionMapping -SolutionText $solutionText -ProjectGuid $fultonGuid -SolutionConfiguration $configuration -ProjectConfiguration $configuration
 }
 
 Write-Host "Evaluating portable build configuration and deployment defaults."

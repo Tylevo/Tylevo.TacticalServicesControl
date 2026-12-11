@@ -76,11 +76,20 @@ public sealed partial class MainMenuPurchaseController
 		StoreText(_servicesContent, "Held column", "HELD / LIMIT", 12, s_muted, 775, 0, 104, 24, false, TextAnchor.MiddleRight);
 
 		_rows.Clear();
-		for (int index = 0; index < s_services.Length; index++)
+		// The rows share the 402 high list area. Six rows keep the original 62 high
+		// rows. More rows get lower rows with the same gap. The text boxes keep
+		// their height, so a font never gets cut; only their positions move up.
+		const float rowGap = 6f;
+		ServiceDescriptor[] services = VisibleServices();
+		float rowPitch = Mathf.Min(68f, (402f + rowGap) / Mathf.Max(1, services.Length));
+		float rowHeight = rowPitch - rowGap;
+		float shift = (62f - rowHeight) / 2f;
+		float iconSize = Mathf.Min(52f, rowHeight - 8f);
+		for (int index = 0; index < services.Length; index++)
 		{
-			ServiceDescriptor service = s_services[index];
-			float y = 30 + index * 68;
-			RectTransform card = StoreBox(_servicesContent, $"Service {service.Type}", 0, y, 928, 62, s_row, s_line);
+			ServiceDescriptor service = services[index];
+			float y = 30 + index * rowPitch;
+			RectTransform card = StoreBox(_servicesContent, $"Service {service.Type}", 0, y, 928, rowHeight, s_row, s_line);
 			Image cardImage = card.GetComponent<Image>();
 			cardImage.raycastTarget = true;
 			Button select = card.gameObject.AddComponent<Button>();
@@ -92,12 +101,12 @@ public sealed partial class MainMenuPurchaseController
 			colors.fadeDuration = 0.12f;
 			select.colors = colors;
 			select.onClick.AddListener(() => SelectStoreService(service.Type));
-			StoreIcon(card, "Service art", service.Type, 16, 5, 52, false);
-			Text name = StoreText(card, "Name", service.DisplayName, 20, s_text, 106, 5, 438, 28, true);
-			Text state = StoreText(card, "State", "SYNC", 13, s_muted, 106, 34, 438, 20);
-			Text price = StoreMoneyText(card, "Price", "--", 20, s_amberHigh, 552, 15, 205, 32, TextAnchor.MiddleRight);
-			Text owned = StoreText(card, "Held", "-- / --", 18, s_text, 775, 16, 104, 30, false, TextAnchor.MiddleRight);
-			StoreText(card, "Open service", ">", 24, s_muted, 899, 17, 19, 26);
+			StoreIcon(card, "Service art", service.Type, 16, (rowHeight - iconSize) / 2f, iconSize, false);
+			Text name = StoreText(card, "Name", service.DisplayName, 20, s_text, 106, 5 - shift, 438, 28, true);
+			Text state = StoreText(card, "State", "SYNC", 13, s_muted, 106, 34 - shift, 438, 20);
+			Text price = StoreMoneyText(card, "Price", "--", 20, s_amberHigh, 552, 15 - shift, 205, 32, TextAnchor.MiddleRight);
+			Text owned = StoreText(card, "Held", "-- / --", 18, s_text, 775, 16 - shift, 104, 30, false, TextAnchor.MiddleRight);
+			StoreText(card, "Open service", ">", 24, s_muted, 899, 17 - shift, 19, 26);
 			_rows[service.Type] = new RowView(name, state, price, owned, select, cardImage, card.GetComponent<PilotServicesBorder>());
 		}
 
@@ -179,9 +188,12 @@ public sealed partial class MainMenuPurchaseController
 		_detailDesignation.text = _selectedService switch
 		{
 			ESupportType.Strafe or ESupportType.DoubleStrafe => "CAS / A-10 THUNDERBOLT II",
+			ESupportType.Mortar => "INDIRECT FIRE / MORTAR STRIKES MOD",
+			ESupportType.Escort => "ESCORT / HH-60 ADD-ON",
 			ESupportType.Extract => "AIRLIFT / UH-60 BLACK HAWK",
 			ESupportType.PriorityExfil => "LOGISTICS / UH-60 BLACK HAWK",
 			ESupportType.FocusedSweep => "ISR / FOCUSED SWEEP",
+			ESupportType.Fulton => "AIRLIFT / FULTON SKYHOOK  -  RAID HOST",
 			_ => "ISR / UAV RECONNAISSANCE"
 		};
 		_detailOwned.text = row.Owned.text;
@@ -224,7 +236,9 @@ public sealed partial class MainMenuPurchaseController
 		    balance < GetPrice(_snapshot, service.ConfigKey)) return "Not enough stash funds for this authorization.";
 		return service.Type == ESupportType.PriorityExfil
 			? "Cargo only. No PMC extraction. Sending items is included in the service price."
-			: "Adds one authorization. Deploy it from your Uplink menu in raid.";
+			: service.Type == ESupportType.Fulton
+				? "Adds one authorization. Deploy outdoors from your Uplink; spent only when the aircraft catches your line."
+				: "Adds one authorization. Deploy it from your Uplink menu in raid.";
 	}
 
 	private string StoreDescription(ESupportType type)
@@ -236,6 +250,9 @@ public sealed partial class MainMenuPurchaseController
 			ESupportType.Extract => "Request a UH-60 pickup at your marked landing zone.",
 			ESupportType.PriorityExfil => "Send cargo out of the raid by helicopter while you stay on the ground.",
 			ESupportType.FocusedSweep => "Request a focused sweep for nearby contacts.",
+			ESupportType.Mortar => "Call a mortar strike on your marked target. Needs the Mortar Strikes mod.",
+			ESupportType.Escort => "An HH-60 flies in over your mark, patrols near you, and its door gunners engage enemies. Solo raids that you host. Needs the TSC HH-60 add-on.",
+			ESupportType.Fulton => "Balloon line pickup from your own position by a fixed-wing transport. Needs open sky. Needs the TSC Fulton add-on.",
 			_ => "Scan the surrounding area for nearby contacts."
 		};
 		RaidOpsFireSupportServerConfig.UavSettings settings = type == ESupportType.Uav ? _snapshot?.Uav :
@@ -320,13 +337,6 @@ public sealed partial class MainMenuPurchaseController
 		AddStoreSurface(button.GetComponent<RectTransform>(), primary ? 0.35f : 0.15f);
 		return button;
 	}
-	private static void StoreRibbon(Transform parent, float x, float y, float width, float height)
-	{
-		GameObject node = new("Selected service section", typeof(RectTransform), typeof(PilotServicesRibbonGraphic));
-		node.transform.SetParent(parent, false);
-		SetStoreRect(node.GetComponent<RectTransform>(), x, y, width, height);
-		node.GetComponent<PilotServicesRibbonGraphic>().raycastTarget = false;
-	}
 	private static void SetStoreRect(RectTransform rect, float x, float y, float width, float height) =>
 		SetRect(rect, new Vector2(0f, 1f), new Vector2(width, height), new Vector2(x + width / 2f, -y - height / 2f));
 	private static Image StoreIcon(Transform parent, string name, ESupportType type, float x, float y, float size, bool amber)
@@ -352,6 +362,9 @@ public sealed partial class MainMenuPurchaseController
 			ESupportType.Strafe => "a10_strafe",
 			ESupportType.DoubleStrafe => "double_pass",
 			ESupportType.FocusedSweep => "focused_sweep",
+			ESupportType.Mortar => "mortar_strike",
+			ESupportType.Escort => "helicopter_escort",
+			ESupportType.Fulton => "fulton",
 			_ => "uav_recon"
 		};
 		string key = $"mask_512/{icon}.png";

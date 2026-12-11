@@ -299,24 +299,6 @@ internal static class AssetLoader
         return requestedObj;
     }
 
-    public static void UnloadBundle(string bundleName, bool unloadAllLoadedObjects = true)
-    {
-        if (s_loadedBundles.TryGetValue(bundleName, out AssetBundle ab))
-        {
-            if (s_ownedBundleKeys.Contains(bundleName))
-            {
-                ab.Unload(unloadAllLoadedObjects);
-                s_ownedBundleKeys.Remove(bundleName);
-            }
-
-            s_loadedBundles.Remove(bundleName);
-        }
-        else
-        {
-            FireSupportPlugin.LogSource.LogError($"AssetBundle '{bundleName}' already unloaded");
-        }
-    }
-
     public static void UnloadAllBundles(bool unloadAllLoadedObjects = true)
     {
         foreach (KeyValuePair<string, AssetBundle> bundle in s_loadedBundles)

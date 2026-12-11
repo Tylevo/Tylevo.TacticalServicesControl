@@ -72,37 +72,6 @@ public sealed partial class FireSupportAuthorizationLedger(
 		}
 	}
 
-	public Dictionary<string, string> GetPreparedPersistentPurchaseRequestIds(string profileId)
-	{
-		var preparedByService = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-		if (string.IsNullOrWhiteSpace(profileId))
-		{
-			return preparedByService;
-		}
-
-		lock (_gate)
-		{
-			FireSupportPlayerAuthorizations profile = GetProfileLocked(profileId);
-			foreach (FireSupportPersistentPurchaseRecord purchase in profile.PersistentPurchases.Values
-				         .Where(purchase =>
-					         purchase != null &&
-					         IsPersistentPurchasePrepared(purchase) &&
-					         string.Equals(
-						         purchase.RequestIdentity,
-						         PersistentPurchaseIdentity,
-						         StringComparison.OrdinalIgnoreCase) &&
-					         !string.IsNullOrWhiteSpace(purchase.Service) &&
-					         purchase.Quantity > 0 &&
-					         !string.IsNullOrWhiteSpace(purchase.RequestId))
-				         .OrderBy(purchase => purchase.CreatedUtc))
-			{
-				preparedByService.TryAdd(purchase.Service, purchase.RequestId);
-			}
-		}
-
-		return preparedByService;
-	}
-
 	public Dictionary<string, FireSupportPreparedPurchaseQuote>
 		GetPreparedPersistentPurchaseDetails(string profileId)
 	{
@@ -1624,6 +1593,9 @@ public sealed partial class FireSupportAuthorizationLedger(
 			ESupportType.PriorityExfil => "PriorityExfil",
 			ESupportType.Uav => "Uav",
 			ESupportType.FocusedSweep => "FocusedSweep",
+			ESupportType.Mortar => "Mortar",
+			ESupportType.Escort => "Escort",
+			ESupportType.Fulton => "Fulton",
 			_ => string.Empty
 		};
 	}

@@ -33,9 +33,6 @@ public static class FireSupportAuthorizations
 		return FireSupportServiceAvailability.IsServiceEnabled(type) && Has(type);
 	}
 
-	internal static bool HasLocalDeployable(ESupportType type) =>
-		FireSupportServiceAvailability.IsServiceEnabled(type) && GetLocal(type) + GetBaseRequestRefunds(type) > 0;
-
 	internal static bool HasPrepaidDeployable(ESupportType type) =>
 		FireSupportServiceAvailability.IsServiceEnabled(type) && GetServer(type) + GetLocal(type) > 0;
 
@@ -230,7 +227,10 @@ public static class FireSupportAuthorizations
 		       type == ESupportType.Extract ||
 		       type == ESupportType.PriorityExfil ||
 		       type == ESupportType.Uav ||
-		       type == ESupportType.FocusedSweep;
+		       type == ESupportType.FocusedSweep ||
+		       type == ESupportType.Mortar ||
+		       type == ESupportType.Escort ||
+		       type == ESupportType.Fulton;
 	}
 
 	private static bool TryParseSupportType(string key, out ESupportType type)
@@ -246,6 +246,9 @@ public static class FireSupportAuthorizations
 			"priorityexfil" => ESupportType.PriorityExfil,
 			"uav" => ESupportType.Uav,
 			"focusedsweep" => ESupportType.FocusedSweep,
+			"mortar" => ESupportType.Mortar,
+			"escort" => ESupportType.Escort,
+			"fulton" => ESupportType.Fulton,
 			_ => ESupportType.None
 		};
 		return IsSupported(type);
@@ -261,6 +264,9 @@ public static class FireSupportAuthorizations
 			ESupportType.PriorityExfil => "UH-60 cargo transfer",
 			ESupportType.Uav => "UAV recon",
 			ESupportType.FocusedSweep => "focused sweep",
+			ESupportType.Mortar => "mortar strike",
+			ESupportType.Escort => "covered extraction",
+			ESupportType.Fulton => "Fulton Skyhook",
 			_ => "fire support"
 		};
 	}

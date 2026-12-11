@@ -33,6 +33,29 @@ internal static class ServerPresetStoreTests
 	}
 
 	[RegressionTest]
+	private static void RetiredRadialPaymentModesInSavedAndImportedPresetsBecomePhonePayments()
+	{
+		using var rig = new ServerConfigTestRig();
+		foreach (string mode in new[] { "DirectRadial", "Hybrid" })
+		{
+			AssertEx.True(rig.Service.TrySavePreset(Payload(mode, new()
+			{
+				["paymentMode"] = mode, ["prices.A10"] = 73
+			}), out FireSupportPreset? saved, out string error, out bool failure), error);
+			AssertEx.False(failure);
+			AssertEx.Equal("\"PhoneAuthorizations\"", JsonSerializer.Serialize(saved!.Settings["paymentMode"]));
+			string path = Path.Combine(PresetDirectory(rig), saved.Id + ".json");
+			JsonNode disk = JsonNode.Parse(File.ReadAllText(path))!;
+			disk["settings"]!["paymentMode"] = mode;
+			File.WriteAllText(path, disk.ToJsonString());
+			FireSupportPreset loaded = rig.Service.GetSavedPresets().Presets.Single(preset => preset.Id == saved.Id);
+			AssertEx.Equal("\"PhoneAuthorizations\"", JsonSerializer.Serialize(loaded.Settings["paymentMode"]));
+			AssertEx.Equal("73", JsonSerializer.Serialize(loaded.Settings["prices.A10"]));
+		}
+		AssertEx.Null(rig.Service.GetSavedPresets().Warning);
+	}
+
+	[RegressionTest]
 	private static void CustomPresetFilesSurviveRestartAndNeverApplyTheSavedDraft()
 	{
 		using var rig = new ServerConfigTestRig();
@@ -95,7 +118,7 @@ internal static class ServerPresetStoreTests
 			("prices.A10", true), ("prices.A10", new { amount = 1 }), ("paymentCurrency", "Roubles"),
 			("serviceCurrencies.A10", "Gold"), ("enabled.A10", 1), ("enabled.A10", "true"),
 			("purchasePersistence.pendingUseTimeoutSeconds", 1), ("priorityExfil.gridWidth", 1000),
-			("uav.scanIntervalSeconds", 0), ("paymentSource", "Wallet"),
+			("uav.scanIntervalSeconds", 0), ("paymentSource", "Wallet"), ("paymentMode", "Cash"), ("paymentMode", "hybrid"), ("paymentMode", 2),
 			("paymentSource", "carriedroubles"), ("paymentSource", 1), ("paymentSource", true)
 		}) invalid.Add(Payload("Bad", new() { [path] = value }));
 		foreach (string id in new[] { "../tsc-config", "..\\tsc-config", "C:/outside", "balanced", "custom-../../outside", "custom-" + new string('a', 100), "" })

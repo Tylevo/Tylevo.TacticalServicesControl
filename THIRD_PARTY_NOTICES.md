@@ -71,6 +71,24 @@ Project Fika is optional for multiplayer testing. None of these dependency
 binaries are bundled in the TSC ZIP. The new TSC 1.3.11/Toolkit 2.0.2 pair
 still needs its own validation; current Fika multiplayer remains untested.
 
+## Mortar support dependencies (harmonyzt)
+
+Install [Bring Back Artillery Strikes](https://sp-mod.com/index.php/mod/3182/bring-back-artillery-strikes) separately to use the TSC mortar service.
+
+For co-op mortar support, also install [Harmony's Fika Sync add-on](https://sp-mod.com/index.php/addon/170/fika-sync-bring-back-artillery-strikes) on each Fika client and on the headless host. Use one copy per installation. The TSC download contains neither dependency.
+
+## Lockheed P2V Neptune 3D model (Fulton pickup aircraft)
+
+The Fulton Skyhook pickup aircraft is "Lockheed P2V Neptune" by helijah. A Navy P2V Neptune made the first Fulton pickup of a person, on 12 August 1958.
+
+- Author: helijah (https://sketchfab.com/helijah)
+- Source: https://sketchfab.com/3d-models/lockheed-p2v-neptune-3ddd00be9a31482785c6882f36686171
+- License: Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
+- Shipped as: the `Neptune` asset in `assets/content/fulton/fulton_props.json` (in the TSC Fulton add-on's folder, `BepInEx/plugins/Tylevo.TacticalServicesControl.Fulton`, whose `THIRD_PARTY_NOTICES.txt` carries this credit), with `fulton_neptune_albedo.jpg`, `fulton_neptune_normal.png` and `fulton_neptune_mask.png` (a repaint of the model's own texture, with a normal map and metallic/smoothness mask made for TSC).
+- Changes made for TSC: converted to the mod's runtime mesh format; landing gear and the open gear doors removed and the bays skinned over; cockpit interior, instruments, seats and the ventral radome removed; radial engines decimated; propellers separated so they can spin; reoriented, anchored for the Skyhook yoke and given light points; the paint weathered (worn grey, grime, soot, oil, dirt, streaks, chipped edges, black yellow-tipped propellers), its US national and unit markings painted over and a bort number added (`extras/fulton-assets/build_neptune.py` and `neptune_weathering.py` make these changes from the original file).
+
+The model remains under CC BY 4.0. TSC's own CC BY-NC license does not apply to it.
+
 ## Manimal Hacker Mod
 
 The UAV activation phone/use-prefab work includes material adapted from Manimal Hacker Mod.
@@ -108,6 +126,19 @@ The UAV radar HUD bundle and blip styling are adapted from Accurate Circular Rad
 - Source: https://github.com/Leonana69/Tyrian-Radar-Standalone
 - Forge: https://forge.sp-tarkov.com/mod/1100/accurate-circular-radar
 - License listed on Forge: Creative Commons BY 3.0
+
+## EXO-7 Wrist Tablet Model
+
+The setting "Uplink model: Tablet" shows a tablet converted from the EXO-7 mod's
+wrist tablet (`project/SamSWAT.FireSupport/EmbeddedAssets/UplinkTablet/`, built
+into the plugin).
+
+- Model: "Military wrist tablet" by cgtdg, from CGTrader, bought by the maintainer.
+- License: CGTrader Royalty Free License (no AI).
+- The original model files are not in this repository or in any package.
+- Before a release with these files goes to other people, confirm that the
+  license lets you share the converted model this way. If it does not, remove
+  the files and the setting falls back to the original phone.
 
 ## Asset And Font Audit
 

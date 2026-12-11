@@ -1,6 +1,6 @@
 # Installing TSC for SPT 4.1.5
 
-**TSC v1.3.13 targets SPT 4.1.5.** Install the complete standalone
+**TSC v2.0.0 targets SPT 4.1.5.** Install the complete standalone
 [**UnityToolkit 2.0.2** package](https://github.com/Tylevo/UnityToolkit-New/releases/tag/v2.0.2) separately;
 do not substitute the older 2.0.1 binary.
 
@@ -8,6 +8,8 @@ Install **WTT Client CommonLib and WTT Server CommonLib 3.0.6** separately from
 the [official WTT release](https://github.com/WelcomeToThursday/WTT-CommonLib/releases/tag/v3.0.6),
 including its serialization prepatcher. Fika is optional; solo play does not
 need it.
+
+Install [Bring Back Artillery Strikes](https://sp-mod.com/index.php/mod/3182/bring-back-artillery-strikes) for mortar support. For co-op mortar, also install [Harmony's Fika Sync add-on](https://sp-mod.com/index.php/addon/170/fika-sync-bring-back-artillery-strikes) on every Fika client and the headless host. Replace any earlier sync copy under the TSC plugin folder so each installation loads one copy.
 
 ## Coming from SPT 4.0.13
 
@@ -30,7 +32,7 @@ profile's installation.
 3. Extract the **complete UnityToolkit 2.0.2 package** into
    the SPT root. It supplies its plugin, prepatcher, companion libraries,
    `Assemblies.jsonc`, and license notices. No additional overlay is needed.
-4. Extract the **full TSC v1.3.13 ZIP** into the same SPT root
+4. Extract the **full TSC v2.0.0 ZIP** into the same SPT root
    so its `BepInEx` and `SPT_Runtime` folders merge with the existing folders.
    GitHub's automatic source archives are not installable mod packages.
 5. If UnityToolkit is already installed, replace its files in the standard
@@ -60,8 +62,7 @@ The optional add-on lives at
 For Fika, install it on the shared SPT server; everyone uses the same main
 client download. The server chooses progression at startup. See the
 [add-on guide](pilot-questline.md) for quest details and removal instructions.
-Updating the main mod preserves an installed add-on. TSC 1.3.13 accepts the
-existing Pilot Questline 1.3.12 add-on for SPT 4.1.5; leave it installed.
+Updating the main mod preserves an installed add-on. TSC 2.0.0 accepts the existing Pilot Questline 1.3.12 and 1.3.13 add-ons for SPT 4.1.5.
 Its quest data and behavior are unchanged, so no new add-on release is needed.
 Older or different-SPT add-ons still require the supported 1.3.12 download.
 

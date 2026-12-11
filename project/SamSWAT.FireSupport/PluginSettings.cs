@@ -36,16 +36,12 @@ internal static class PluginSettings
 		public bool? Browsable;
 	}
 
+	// Hide file-only entries without removing their saved values.
 	private static ConfigDescription HiddenDescription(string description, AcceptableValueBase acceptableValues = null)
-	{
-		return new ConfigDescription(description, acceptableValues);
-	}
-
-	private static ConfigDescription PersistentHiddenDescription(string description)
 	{
 		return new ConfigDescription(
 			description,
-			null,
+			acceptableValues,
 			new ConfigurationManagerAttributes { Browsable = false });
 	}
 
@@ -53,10 +49,8 @@ internal static class PluginSettings
 	internal static ConfigEntry<int> AmountOfStrafeRequests { get; private set; }
 	internal static ConfigEntry<int> AmountOfExtractionRequests { get; private set; }
 	internal static ConfigEntry<int> AmountOfUavRequests { get; private set; }
-	internal static ConfigEntry<PaymentMode> PaymentMode { get; private set; }
 	internal static ConfigEntry<bool> UseServerConfigUrl { get; private set; }
 	internal static ConfigEntry<string> ServerConfigUrl { get; private set; }
-	internal static ConfigEntry<string> ServerConfigAuthToken { get; private set; }
 	internal static ConfigEntry<bool> RequireServerConfigInFika { get; private set; }
 	internal static ConfigEntry<int> ServerConfigRefreshSeconds { get; private set; }
 	internal static ConfigEntry<PaymentCurrency> PaymentCurrency { get; private set; }
@@ -66,18 +60,32 @@ internal static class PluginSettings
 	internal static ConfigEntry<int> PriorityExfilRequestCostRoubles { get; private set; }
 	internal static ConfigEntry<int> UavRequestCostRoubles { get; private set; }
 	internal static ConfigEntry<int> FocusedSweepRequestCostRoubles { get; private set; }
+	internal static ConfigEntry<int> MortarRequestCostRoubles { get; private set; }
+	internal static ConfigEntry<int> EscortRequestCostRoubles { get; private set; }
 	internal static ConfigEntry<bool> EnablePriorityExfil { get; private set; }
 	internal static ConfigEntry<bool> EnableDoublePass { get; private set; }
 	internal static ConfigEntry<bool> EnableFocusedSweep { get; private set; }
+	internal static ConfigEntry<bool> EnableMortar { get; private set; }
+	internal static ConfigEntry<bool> EnableEscort { get; private set; }
+	internal static ConfigEntry<bool> HoistPickup { get; private set; }
+	internal static ConfigEntry<bool> HoistHarnessPose { get; private set; }
+	internal static ConfigEntry<float> HoistLeanBack { get; private set; }
+	internal static ConfigEntry<bool> HoistVersion2 { get; private set; }
+	internal static ConfigEntry<bool> HoistGunHold { get; private set; }
+	internal static ConfigEntry<float> HoistClipOnReach { get; private set; }
+	internal static ConfigEntry<float> HoistClipOnGrab { get; private set; }
+	internal static ConfigEntry<float> HoistClipOnPull { get; private set; }
+	internal static ConfigEntry<float> HoistClipOnClip { get; private set; }
+	internal static ConfigEntry<float> HoistClipOnSettle { get; private set; }
+	internal static ConfigEntry<bool> RotorWash { get; private set; }
+	internal static ConfigEntry<float> RotorWashStrength { get; private set; }
 	internal static ConfigEntry<float> DoubleStrafeSecondPassDelay { get; private set; }
 	internal static ConfigEntry<A10HeadlessFikaMode> A10FikaHeadlessMode { get; private set; }
 	internal static ConfigEntry<float> A10HeadlessDamageOriginDistance { get; private set; }
 	internal static ConfigEntry<float> A10HeadlessDamageOriginAltitude { get; private set; }
 	internal static ConfigEntry<A10ProjectileOwnerMode> A10HeadlessProjectileOwnerMode { get; private set; }
-	internal static ConfigEntry<bool> EnableA10ClientVisualPrediction { get; private set; }
 	internal static ConfigEntry<bool> EnableA10HeadlessDirectDamageFallback { get; private set; }
 	internal static ConfigEntry<bool> A10HeadlessAllowRequesterSelfDamage { get; private set; }
-	private static ConfigEntry<bool> A10HeadlessRequesterSelfDamageDefaultMigrated { get; set; }
 	internal static ConfigEntry<int> UavDurationSeconds { get; private set; }
 	internal static ConfigEntry<float> UavScanInterval { get; private set; }
 	internal static ConfigEntry<float> UavRangeMeters { get; private set; }
@@ -87,12 +95,13 @@ internal static class PluginSettings
 	internal static ConfigEntry<UavRadarPalette> UavRadarPalette { get; private set; }
 	internal static ConfigEntry<UavRadarDisplayMode> RadarDisplayMode { get; private set; }
 	internal static ConfigEntry<UavRadarHudPosition> RadarHudPosition { get; private set; }
-	private static ConfigEntry<bool> UavPhoneReconDefaultsMigrated { get; set; }
 	internal static ConfigEntry<KeyboardShortcut> OpenUplinkKey { get; private set; }
 	internal static ConfigEntry<KeyboardShortcut> OpenDeployKey { get; private set; }
 	internal static ConfigEntry<KeyboardShortcut> OpenUavRadarKey { get; private set; }
 	internal static ConfigEntry<KeyboardShortcut> SpotterConfirmKey { get; private set; }
+	internal static ConfigEntry<UplinkModelStyle> UplinkModel { get; private set; }
 	internal static ConfigEntry<bool> PhoneMouseEnabled { get; private set; }
+	internal static ConfigEntry<float> PhoneScreenWear { get; private set; }
 	internal static ConfigEntry<KeyCode> PhoneMouseModifier { get; private set; }
 	internal static ConfigEntry<float> PhoneMouseSensitivity { get; private set; }
 	internal static ConfigEntry<bool> PhoneAutoDeployAfterPurchase { get; private set; }
@@ -100,18 +109,14 @@ internal static class PluginSettings
 	internal static ConfigEntry<float> PhoneZoomFov { get; private set; }
 	internal static ConfigEntry<bool> PhoneDeployZoomEnabled { get; private set; }
 	internal static ConfigEntry<float> PhoneDeployZoomFov { get; private set; }
+	internal static ConfigEntry<float> WristUplinkZoomFov { get; private set; }
 	internal static ConfigEntry<float> PhoneZoomInSeconds { get; private set; }
 	internal static ConfigEntry<float> PhoneZoomOutSeconds { get; private set; }
 	internal static ConfigEntry<float> PhoneZoomVerticalFraming { get; private set; }
 	internal static ConfigEntry<float> PhoneZoomHorizontalFraming { get; private set; }
-	private static ConfigEntry<bool> PhoneFramingDefaultsMigrated { get; set; }
-	private static ConfigEntry<bool> PhoneHorizontalDefaultMigrated { get; set; }
-	private static ConfigEntry<bool> PhoneZoomFovDefaultMigrated { get; set; }
 	internal static ConfigEntry<float> PhoneDeployPoseNormalizedTime { get; private set; }
 	internal static ConfigEntry<bool> PhoneDeployHideRightHand { get; private set; }
-	internal static ConfigEntry<bool> LegacyRadialEnabled { get; private set; }
 	internal static ConfigEntry<bool> PhoneForceOpaqueLcdDebug { get; private set; }
-	internal static ConfigEntry<float> PhoneLcdBackgroundCleanupStrength { get; private set; }
 	internal static ConfigEntry<float> PhoneConfirmPortraitTextureDelaySeconds { get; private set; }
 	internal static ConfigEntry<float> PhoneConfirmSwipeSpeedMultiplier { get; private set; }
 	internal static ConfigEntry<float> PhoneConfirmSwipeStartNormalizedTime { get; private set; }
@@ -135,7 +140,6 @@ internal static class PluginSettings
 	internal static ConfigEntry<float> HelicopterDispatchDelay { get; private set; }
 	internal static ConfigEntry<float> PriorityExfilDispatchDelay { get; private set; }
 	internal static ConfigEntry<float> HelicopterExtractTime { get; private set; }
-	internal static ConfigEntry<float> PriorityExfilHelicopterExtractTime { get; private set; }
 	internal static ConfigEntry<float> HelicopterSpeedMultiplier { get; private set; }
 	internal static ConfigEntry<float> PriorityExfilHelicopterSpeedMultiplier { get; private set; }
 	internal static ConfigEntry<bool> EnableHelicopterItemTransfer { get; private set; }
@@ -176,43 +180,33 @@ internal static class PluginSettings
 			1,
 			HiddenDescription("",
 				new AcceptableValueRange<int>(0, 10)));
-		PaymentMode = config.Bind(
-			"Main Settings",
-			"Payment mode",
-			global::SamSWAT.FireSupport.ArysReloaded.Unity.PaymentMode.PhoneAuthorizations,
-			HiddenDescription("DirectRadial charges when deploying from the YY menu. PhoneAuthorizations requires prepaid TerraGroup phone authorizations. Hybrid consumes a phone authorization when available, otherwise charges from YY."));
 		UseServerConfigUrl = config.Bind(
 			"TSC Server Config",
 			"Use server config URL",
 			true,
-			new ConfigDescription("Load TSC prices, payment source, stash balance, and service settings from the local TSC server config URL at runtime."));
+			HiddenDescription("Load TSC prices, payment source, stash balance, and service settings from the local TSC server config URL at runtime."));
 		ServerConfigUrl = config.Bind(
 			"TSC Server Config",
 			"Server config URL",
 			"https://127.0.0.1:6969/tsc",
-			new ConfigDescription("Base HTTP or HTTPS URL for the TSC server config endpoint. Only use trusted local/LAN/VPN hosts; do not expose the dashboard or token route to the public internet."));
-		ServerConfigAuthToken = config.Bind(
-			"TSC Server Config",
-			"Server config auth token",
-			string.Empty,
-			new ConfigDescription("Optional bearer token sent to TSC server config and purchase endpoints. This token is sent over the configured URL, so prefer localhost, LAN, VPN, or HTTPS."));
+			HiddenDescription("Base HTTP or HTTPS URL for the TSC server config endpoint. Only use trusted local/LAN/VPN hosts; do not expose the dashboard to the public internet."));
 		RequireServerConfigInFika = config.Bind(
 			"TSC Server Config",
 			"Require server config in Fika",
 			true,
-			new ConfigDescription("Blocks TerraGroup phone purchases when server config URL is enabled but unavailable."));
+			HiddenDescription("Blocks TerraGroup phone purchases when server config URL is enabled but unavailable."));
 		ServerConfigRefreshSeconds = config.Bind(
 			"TSC Server Config",
 			"Server config refresh seconds",
 			60,
-			new ConfigDescription("Seconds between TSC server config refresh attempts while in a raid. Higher values reduce server request logging.",
+			HiddenDescription("Seconds between TSC server config refresh attempts while in a raid. Higher values reduce server request logging.",
 				new AcceptableValueRange<int>(0, 3600)));
 		RemoveLegacyPaymentSource(config);
 		PaymentCurrency = config.Bind(
 			"TerraGroup Payment",
 			"Payment currency",
 			global::SamSWAT.FireSupport.ArysReloaded.Unity.PaymentCurrency.RUB,
-			new ConfigDescription("Local fallback currency used only when no server or Fika host currency is available. Server service currencies can override it. GP and BTC are whole item counts paid only from the stash."));
+			HiddenDescription("Local fallback currency used only when no server or Fika host currency is available. Server service currencies can override it. GP and BTC are whole item counts paid only from the stash."));
 		RequestCooldown = config.Bind(
 			"Main Settings",
 			"Cooldown between support requests",
@@ -223,19 +217,19 @@ internal static class PluginSettings
 			"Main Settings",
 			"Autocannon strafe cost",
 			150000,
-			new ConfigDescription("Selected currency units required to request an A-10 autocannon strafe",
+			HiddenDescription("Selected currency units required to request an A-10 autocannon strafe",
 				new AcceptableValueRange<int>(0, 10000000)));
 		DoubleStrafeRequestCostRoubles = config.Bind(
 			"Main Settings",
 			"A-10 double pass cost",
 			250000,
-			new ConfigDescription("Selected currency units required to request two A-10 autocannon passes on the same target",
+			HiddenDescription("Selected currency units required to request two A-10 autocannon passes on the same target",
 				new AcceptableValueRange<int>(0, 10000000)));
 		ExtractionRequestCostRoubles = config.Bind(
 			"Main Settings",
 			"Helicopter extraction cost",
 			125000,
-			new ConfigDescription("Selected currency units required to request a UH-60 extraction",
+			HiddenDescription("Selected currency units required to request a UH-60 extraction",
 				new AcceptableValueRange<int>(0, 10000000)));
 		PriorityExfilRequestCostRoubles = config.Bind(
 			"Main Settings",
@@ -243,19 +237,31 @@ internal static class PluginSettings
 			// to price the replacement Cargo Transfer authorization.
 			"Priority exfil cost",
 			75000,
-			new ConfigDescription("Selected currency units required to dispatch the UH-60 Cargo Transfer service",
+			HiddenDescription("Selected currency units required to dispatch the UH-60 Cargo Transfer service",
 				new AcceptableValueRange<int>(0, 10000000)));
 		UavRequestCostRoubles = config.Bind(
 			"Main Settings",
 			"UAV recon cost",
 			50000,
-			new ConfigDescription("Selected currency units required to request a timed UAV recon scan",
+			HiddenDescription("Selected currency units required to request a timed UAV recon scan",
 				new AcceptableValueRange<int>(0, 10000000)));
 		FocusedSweepRequestCostRoubles = config.Bind(
 			"Main Settings",
 			"Focused sweep cost",
 			25000,
-			new ConfigDescription("Selected currency units required to request a shorter, narrower, faster-refresh UAV sweep",
+			HiddenDescription("Selected currency units required to request a shorter, narrower, faster-refresh UAV sweep",
+				new AcceptableValueRange<int>(0, 10000000)));
+		MortarRequestCostRoubles = config.Bind(
+			"Main Settings",
+			"Mortar strike cost",
+			200000,
+			HiddenDescription("Selected currency units required to request a mortar strike (needs the Mortar Strikes mod)",
+				new AcceptableValueRange<int>(0, 10000000)));
+		EscortRequestCostRoubles = config.Bind(
+			"Main Settings",
+			"Helicopter escort cost",
+			300000,
+			HiddenDescription("Selected currency units required to request a covered extraction: a UH-60 pickup with HH-60 door gun cover (needs the TSC HH-60 add-on; solo raids that you host)",
 				new AcceptableValueRange<int>(0, 10000000)));
 		EnablePriorityExfil = config.Bind(
 			"Main Settings",
@@ -273,6 +279,83 @@ internal static class PluginSettings
 			"Enable Focused Sweep",
 			true,
 			HiddenDescription("Allows TerraGroup phone purchases for the short-range fast-refresh UAV sweep authorization"));
+		EnableMortar = config.Bind(
+			"Main Settings",
+			"Enable Mortar Strike",
+			true,
+			HiddenDescription("Allows TerraGroup phone purchases for the mortar strike authorization (needs the Mortar Strikes mod)"));
+		EnableEscort = config.Bind(
+			"Main Settings",
+			"Enable Helicopter Escort",
+			true,
+			HiddenDescription("Allows TerraGroup phone purchases for the covered extraction authorization (needs the TSC HH-60 add-on)"));
+		HoistPickup = config.Bind(
+			"Main Settings",
+			"Hoist pickup",
+			true,
+			new ConfigDescription(
+				"The extraction helicopter lowers a hoist cable from its right cabin door at the hover. " +
+				"Go to the hook and use your interact key to clip on; the crew winches you up and the extraction " +
+				"completes at the door. Off: stand in the landing zone under the helicopter, as before. " +
+				"Applies from the next pickup."));
+		HoistHarnessPose = config.Bind(
+			"Main Settings",
+			"Hoist harness pose",
+			true,
+			new ConfigDescription(
+				"On the hoist you hang in a rescue harness (a chest harness and a sit harness with leg loops, fitted over your gear) " +
+				"from the hook, the body lying back a little, the legs forward, the right hand on the hook and the left on a chest strap, " +
+				"and in first person you see your own body. Off: you hang standing up, as before. Applies from the next clip-on."));
+		HoistLeanBack = config.Bind(
+			"Main Settings",
+			"Hoist lean back (degrees)",
+			HoistBodyPose.DefaultLean,
+			new ConfigDescription(
+				"How far your body lies back in the hoist harness pose. Applies from the next clip-on.",
+				new AcceptableValueRange<float>(0f, HoistBodyPose.MaxLean)));
+		HoistVersion2 = config.Bind(
+			"Main Settings",
+			"Hoist harness and motion v2",
+			true,
+			new ConfigDescription(
+				"On: the v2 rescue harness (X-back chest harness with a sternal lift point, padded sit harness with cobra buckles) " +
+				"and the v2 hanging motion: the body balances under the hook, sways and turns a little on the cable, and the legs " +
+				"and the free arm hang with weight. The lean back setting is not used (the balance sets the lean). " +
+				"Off: the original harness and pose. Needs \"Hoist harness pose\" on. Applies from the next clip-on."));
+		HoistGunHold = config.Bind(
+			"Main Settings",
+			"Hoist gun hold",
+			true,
+			new ConfigDescription(
+				"On: the gun in your hands when you clip on stays in your right hand, held by the pistol grip with the muzzle down " +
+				"at your side; your left hand takes the hook and clips it in, then holds your vest. You cannot fire from the rope. With no gun in " +
+				"your hands, the hands are as when this is off. Off: the gun is put away and the right hand takes the hook. " +
+				"Needs \"Hoist harness and motion v2\" on. Applies from the next clip-on."));
+		HoistClipOnReach = BindClipOnBeat(config, "Clip-on 1: reach (seconds)", HoistClipOn.ReachSeconds,
+			"The right hand (the left with the hoist gun hold) reaches for the hook; the crew swings the hook in to your hand.");
+		HoistClipOnGrab = BindClipOnBeat(config, "Clip-on 2: grab (seconds)", HoistClipOn.GrabSeconds,
+			"The fingers close round the hook.");
+		HoistClipOnPull = BindClipOnBeat(config, "Clip-on 3: pull to chest (seconds)", HoistClipOn.PullSeconds,
+			"The hand pulls the hook in to the chest; the left hand comes up to the harness's link (with the gun hold, the right keeps the gun).");
+		HoistClipOnClip = BindClipOnBeat(config, "Clip-on 4: clip in (seconds)", HoistClipOn.ClipSeconds,
+			"The hook goes into the link and clicks.");
+		HoistClipOnSettle = BindClipOnBeat(config, "Clip-on 5: settle (seconds)", HoistClipOn.SettleSeconds,
+			"The cable takes your weight and the body goes into the harness pose.");
+		RotorWash = config.Bind(
+			"Main Settings",
+			"Helicopter rotor wash",
+			true,
+			new ConfigDescription(
+				"When the TSC helicopter (UH-60 or HH-60) comes down low, its rotor blows a ring of dust out along the ground, " +
+				"with grit, grass bits, snow or water spray for the ground below. It gets stronger as the helicopter comes closer " +
+				"to the ground. A visual on this PC only. Off: no rotor wash."));
+		RotorWashStrength = config.Bind(
+			"Main Settings",
+			"Helicopter rotor wash strength",
+			1f,
+			new ConfigDescription(
+				"How much dust the rotor wash makes. 1 is normal; lower it if the dust costs too many frames.",
+				new AcceptableValueRange<float>(0f, 2f)));
 		DoubleStrafeSecondPassDelay = config.Bind(
 			"Main Settings",
 			"A-10 double pass second pass delay",
@@ -301,11 +384,6 @@ internal static class PluginSettings
 			"A-10 headless projectile owner mode",
 			A10ProjectileOwnerMode.RequesterProfile,
 			HiddenDescription("Experimental. Separates requester/attribution from the projectile owner used by the headless damage executor."));
-		EnableA10ClientVisualPrediction = config.Bind(
-			"A-10 Headless Authority",
-			"Enable A-10 client visual prediction",
-			false,
-			HiddenDescription("When false, Fika clients wait for the host/headless authority broadcast before playing A-10 visuals. This avoids seeing local flyovers when the host rejects or fails the strike."));
 		EnableA10HeadlessDirectDamageFallback = config.Bind(
 			"A-10 Headless Authority",
 			"Enable A-10 headless direct damage fallback",
@@ -316,12 +394,6 @@ internal static class PluginSettings
 			"A-10 headless allow requester self damage",
 			true,
 			HiddenDescription("Allows the Fika-headless hit accounting/fallback path to include the requester as a damage candidate. Defaults to true to match original Arys/non-headless behavior where callers can die to their own strike."));
-		A10HeadlessRequesterSelfDamageDefaultMigrated = config.Bind(
-			"A-10 Headless Authority",
-			"A-10 headless requester self damage default migrated",
-			false,
-			HiddenDescription("Internal migration flag for changing the experimental headless self-damage default to match original Arys behavior."));
-		MigrateA10HeadlessRequesterSelfDamageDefault();
 
 		UavDurationSeconds = config.Bind(
 			"UAV Recon Settings",
@@ -359,17 +431,11 @@ internal static class PluginSettings
 			100f,
 			HiddenDescription("Maximum focused sweep display range in meters",
 				new AcceptableValueRange<float>(25f, 1000f)));
-		UavPhoneReconDefaultsMigrated = config.Bind(
-			"Internal",
-			"UAV phone recon defaults migrated",
-			false,
-			HiddenDescription("Internal migration flag for aligning old local UAV timing defaults with the physical-phone recon contracts."));
-		MigrateUavPhoneReconDefaults();
 		UavRadarPalette = config.Bind(
 			"UAV Recon Settings",
 			"UAV radar palette",
 			global::SamSWAT.FireSupport.ArysReloaded.UavRadarPalette.MintGlass,
-			new ConfigDescription("Color palette used by the UAV radar overlay"));
+			HiddenDescription("Color palette used by the UAV radar overlay"));
 		RadarDisplayMode = config.Bind(
 			"UAV Radar Display",
 			"Display mode",
@@ -394,35 +460,48 @@ internal static class PluginSettings
 			"Internal",
 			"UH-60 transfer fee recovery journal",
 			"[]",
-			PersistentHiddenDescription(
+			HiddenDescription(
 				"Internal durable recovery journal for UH-60 stash-fee commit/refund intents."));
 		Uh60TransferFeeRecoveryQuarantine = config.Bind(
 			"Internal",
 			"UH-60 transfer fee recovery quarantine",
 			string.Empty,
-			PersistentHiddenDescription(
+			HiddenDescription(
 				"Internal fail-safe backup of a corrupt UH-60 transfer-fee recovery journal."));
 
 		OpenUplinkKey = config.Bind(
 			"TerraGroup Phone",
 			"Open uplink key",
 			new KeyboardShortcut(KeyCode.U),
-			HiddenDescription("Equips the carried TerraGroup TSC Uplink to purchase TerraGroup support authorizations"));
+			new ConfigDescription("Equips the carried TerraGroup TSC Uplink to purchase TerraGroup support authorizations"));
 		OpenDeployKey = config.Bind(
 			"TerraGroup Phone",
 			"Open deploy key",
 			new KeyboardShortcut(KeyCode.K),
-			HiddenDescription("Equips the carried TerraGroup TSC Uplink in deploy mode to use purchased support authorizations"));
+			new ConfigDescription("Equips the carried TerraGroup TSC Uplink in deploy mode to use purchased support authorizations"));
 		OpenUavRadarKey = config.Bind(
 			"TerraGroup Phone",
 			"Hold UAV radar key",
 			new KeyboardShortcut(KeyCode.J),
-			HiddenDescription("In Phone display mode, hold to raise the TerraGroup TSC Uplink and view an active UAV recon link; release to restore your weapon"));
+			new ConfigDescription("In Phone display mode, hold to raise the TerraGroup TSC Uplink and view an active UAV recon link; release to restore your weapon"));
 		SpotterConfirmKey = config.Bind(
 			"TerraGroup Phone",
 			"Spotter confirm key",
 			new KeyboardShortcut(KeyCode.Mouse2),
-			HiddenDescription("Confirms spotter targeting steps (position, direction). LMB also confirms while the rangefinder is in hands, but with a weapon out it would fire, so this key is the safe confirm. Enter always works too."));
+			new ConfigDescription("Confirms spotter targeting steps (position, direction). LMB also confirms while the rangefinder is in hands, but with a weapon out it would fire, so this key is the safe confirm. Enter always works too."));
+		UplinkModel = config.Bind(
+			"TerraGroup Phone",
+			"Uplink model",
+			UplinkModelStyle.Tablet,
+			new ConfigDescription("The model of the hand-held TerraGroup TSC Uplink. Tablet: the EXO-7 wrist tablet without its straps in your hands, with the TSC screen on its glass. Phone: the original phone. The TSC Wrist Uplink (in a special slot) always shows the strapped tablet on your arm. The change shows the next time you take out the Uplink."));
+		PhoneScreenWear = config.Bind(
+			"TerraGroup Phone",
+			"Screen dust and smudges",
+			UavPhoneScreenRenderer.DefaultScreenWear,
+			new ConfigDescription(
+				"How much dust, finger smudges and fine scratches show on the Uplink's screen (the phone and the wrist tablet). " +
+				"0 is a clean screen. Changes show at once.",
+				new AcceptableValueRange<float>(0f, 1f)));
 		PhoneMouseEnabled = config.Bind(
 			"TerraGroup Phone",
 			"Phone mouse selection",
@@ -442,7 +521,7 @@ internal static class PluginSettings
 			"TerraGroup Phone",
 			"Deploy after phone purchase",
 			false,
-			new ConfigDescription("After a successful phone purchase, finish the purchase animation and immediately start deploying that service. A-10 and UH-60 services open target designation; UAV services activate. Requires Phone Authorizations or Hybrid mode. Off keeps purchases for later deployment with K."));
+			new ConfigDescription("After a successful phone purchase, finish the purchase animation and immediately start deploying that service. A-10 and UH-60 services open target designation; UAV services activate. Off keeps purchases for later deployment with K."));
 		PhoneAutoZoomEnabled = config.Bind(
 			"TerraGroup Phone",
 			"Automatic phone zoom",
@@ -465,6 +544,14 @@ internal static class PluginSettings
 			"Deploy phone zoom FOV",
 			45f,
 			new ConfigDescription("Camera FOV while the deployment phone is raised. Lower values make it larger. Never widens an already narrower raid view. Held UAV radar keeps the raid FOV.",
+				new AcceptableValueRange<float>(20f, 75f)));
+		WristUplinkZoomFov = config.Bind(
+			"TerraGroup Phone",
+			"Wrist Uplink zoom FOV",
+			75f,
+			new ConfigDescription("Camera FOV while you use the TSC Wrist Uplink (the tablet on your arm), for purchases and deployment. " +
+			                      "It takes the place of the two phone zoom FOVs for the wrist device; the hand-held Uplink keeps them. " +
+			                      "Lower values zoom in more. Never widens an already narrower raid view.",
 				new AcceptableValueRange<float>(20f, 75f)));
 		PhoneZoomVerticalFraming = config.Bind(
 			"TerraGroup Phone",
@@ -494,56 +581,24 @@ internal static class PluginSettings
 			new ConfigDescription(
 				"Moves the first-person phone horizontally while purchase or deployment zoom is active. Positive values move the phone right; negative values move it left.",
 				new AcceptableValueRange<float>(-0.15f, 0.15f)));
-		PhoneFramingDefaultsMigrated = config.Bind(
-			"Internal",
-			"Phone framing defaults migrated",
-			false,
-			HiddenDescription("Internal migration flag for the less aggressive phone framing defaults."));
-		MigratePhoneFramingDefaults();
-		PhoneHorizontalDefaultMigrated = config.Bind(
-			"Internal",
-			"Phone horizontal default migrated",
-			false,
-			HiddenDescription("Internal migration flag for the centered phone horizontal framing default."));
-		MigratePhoneHorizontalDefault();
-		PhoneZoomFovDefaultMigrated = config.Bind(
-			"Internal",
-			"Phone zoom FOV default migrated",
-			false,
-			HiddenDescription("Internal migration flag for the wider phone zoom FOV default."));
-		MigratePhoneZoomFovDefault();
-		// Intentionally left visible in the F12 config manager for live pose
-		// tuning: adjust, reopen the deploy phone, and the new freeze frame
-		// applies immediately.
 		PhoneDeployPoseNormalizedTime = config.Bind(
 			"TerraGroup Phone Animation",
 			"Deploy pose normalized time",
 			0.24f,
-			new ConfigDescription(
+			HiddenDescription(
 				"Outro animation normalizedTime where the deploy phone freezes. Lower values freeze earlier (hand lower on the screen); the payment swipe pose is at 0.36.",
 				new AcceptableValueRange<float>(0.05f, 0.8f)));
 		PhoneDeployHideRightHand = config.Bind(
 			"TerraGroup Phone Animation",
 			"Deploy hide right hand",
 			true,
-			new ConfigDescription(
+			HiddenDescription(
 				"Hides the free right hand while the deploy selector is held. The swipe animation has no natural resting pose for it, so it otherwise hovers next to the phone."));
-		LegacyRadialEnabled = config.Bind(
-			"Legacy",
-			"Enable legacy YY radial",
-			false,
-			HiddenDescription("Shows the old YY gesture-wheel fire support radial and its rangefinder flow. The TSC Uplink deploy phone is the primary flow."));
 		PhoneForceOpaqueLcdDebug = config.Bind(
 			"TerraGroup Phone",
 			"Force Opaque LCD Debug",
 			false,
 			HiddenDescription("Forces the TerraGroup phone screen to use a flat opaque LCD material with no glass/reflection effects"));
-		PhoneLcdBackgroundCleanupStrength = config.Bind(
-			"TerraGroup Phone",
-			"LCD background cleanup strength",
-			0.9f,
-			HiddenDescription("Darkens low-contrast TerraGroup phone background pixels so the LCD does not look transparent",
-				new AcceptableValueRange<float>(0f, 1f)));
 		PhoneConfirmPortraitTextureDelaySeconds = config.Bind(
 			"TerraGroup Phone Animation",
 			"Confirm portrait texture delay seconds",
@@ -681,23 +736,17 @@ internal static class PluginSettings
 			10f,
 			HiddenDescription("How long you will need to stay in the standard exfil zone before extraction (seconds)",
 				new AcceptableValueRange<float>(1f, 30f)));
-		PriorityExfilHelicopterExtractTime = config.Bind(
-			"Helicopter Extraction Settings",
-			"Priority exfil extraction time",
-			10f,
-			HiddenDescription("Legacy compatibility value retained in the PriorityExfil config slot. Cargo Transfer never extracts the PMC.",
-				new AcceptableValueRange<float>(1f, 30f)));
 		HelicopterSpeedMultiplier = config.Bind(
 			"Helicopter Extraction Settings",
 			"Helicopter speed multiplier",
 			1f,
-			new ConfigDescription("How fast the helicopter arrival animation will be played",
+			HiddenDescription("How fast the helicopter arrival animation will be played",
 				new AcceptableValueRange<float>(0.8f, 1.5f)));
 		PriorityExfilHelicopterSpeedMultiplier = config.Bind(
 			"Helicopter Extraction Settings",
 			"Priority exfil helicopter speed multiplier",
 			1.35f,
-			new ConfigDescription("How fast the UH-60 Cargo Transfer arrival animation will be played",
+			HiddenDescription("How fast the UH-60 Cargo Transfer arrival animation will be played",
 				new AcceptableValueRange<float>(0.8f, 2f)));
 
 		VoiceoverVolume = config.Bind(
@@ -738,8 +787,8 @@ internal static class PluginSettings
 			"Configure TSC at",
 			GetDashboardUrl(),
 			new ConfigDescription("TSC server, payment, UAV, helicopter, and support pricing settings are managed by the local web dashboard. Localhost-only by default; do not port-forward it."));
+		DashboardConfigInfo.Value = GetDashboardUrl();
 
-		HideFileOnlySettings(config);
 		SubscribeEffectiveSettingChanges();
 	}
 
@@ -761,219 +810,6 @@ internal static class PluginSettings
 		return "https://127.0.0.1:6969/tsc/admin";
 	}
 
-	private static void HideFileOnlySettings(ConfigFile config)
-	{
-		RemoveFromConfigManager(config, Enabled);
-		RemoveFromConfigManager(config, AmountOfStrafeRequests);
-		RemoveFromConfigManager(config, AmountOfExtractionRequests);
-		RemoveFromConfigManager(config, AmountOfUavRequests);
-		RemoveFromConfigManager(config, PaymentMode);
-		RemoveFromConfigManager(config, UseServerConfigUrl);
-		RemoveFromConfigManager(config, ServerConfigUrl);
-		RemoveFromConfigManager(config, ServerConfigAuthToken);
-		RemoveFromConfigManager(config, RequireServerConfigInFika);
-		RemoveFromConfigManager(config, ServerConfigRefreshSeconds);
-		RemoveFromConfigManager(config, PaymentCurrency);
-		RemoveFromConfigManager(config, RequestCooldown);
-		RemoveFromConfigManager(config, StrafeRequestCostRoubles);
-		RemoveFromConfigManager(config, DoubleStrafeRequestCostRoubles);
-		RemoveFromConfigManager(config, ExtractionRequestCostRoubles);
-		RemoveFromConfigManager(config, PriorityExfilRequestCostRoubles);
-		RemoveFromConfigManager(config, UavRequestCostRoubles);
-		RemoveFromConfigManager(config, FocusedSweepRequestCostRoubles);
-		RemoveFromConfigManager(config, EnablePriorityExfil);
-		RemoveFromConfigManager(config, EnableDoublePass);
-		RemoveFromConfigManager(config, EnableFocusedSweep);
-		RemoveFromConfigManager(config, DoubleStrafeSecondPassDelay);
-		RemoveFromConfigManager(config, A10FikaHeadlessMode);
-		RemoveFromConfigManager(config, A10HeadlessDamageOriginDistance);
-		RemoveFromConfigManager(config, A10HeadlessDamageOriginAltitude);
-		RemoveFromConfigManager(config, A10HeadlessProjectileOwnerMode);
-		RemoveFromConfigManager(config, A10HeadlessAllowRequesterSelfDamage);
-		RemoveFromConfigManager(config, A10HeadlessRequesterSelfDamageDefaultMigrated);
-		RemoveFromConfigManager(config, EnableA10HeadlessDirectDamageFallback);
-		RemoveFromConfigManager(config, EnableA10ClientVisualPrediction);
-		RemoveFromConfigManager(config, UavDurationSeconds);
-		RemoveFromConfigManager(config, UavScanInterval);
-		RemoveFromConfigManager(config, UavRangeMeters);
-		RemoveFromConfigManager(config, FocusedSweepDurationSeconds);
-		RemoveFromConfigManager(config, FocusedSweepScanInterval);
-		RemoveFromConfigManager(config, FocusedSweepRangeMeters);
-		RemoveFromConfigManager(config, UavPhoneReconDefaultsMigrated);
-		RemoveFromConfigManager(config, UavRadarPalette);
-		RemoveFromConfigManager(config, PhoneFramingDefaultsMigrated);
-		RemoveFromConfigManager(config, PhoneHorizontalDefaultMigrated);
-		RemoveFromConfigManager(config, PhoneZoomFovDefaultMigrated);
-		RemoveFromConfigManager(config, LegacyRadialEnabled);
-		RemoveFromConfigManager(config, PhoneForceOpaqueLcdDebug);
-		RemoveFromConfigManager(config, PhoneLcdBackgroundCleanupStrength);
-		RemoveFromConfigManager(config, PhoneConfirmPortraitTextureDelaySeconds);
-		RemoveFromConfigManager(config, PhoneConfirmSwipeSpeedMultiplier);
-		RemoveFromConfigManager(config, PhoneConfirmSwipeStartNormalizedTime);
-		RemoveFromConfigManager(config, PhoneConfirmSwipeCommitNormalizedTime);
-		RemoveFromConfigManager(config, PhoneConfirmOutroSpeedMultiplier);
-		RemoveFromConfigManager(config, UavActivationDeviceAnimation);
-		RemoveFromConfigManager(config, UavWristPhoneVisual);
-		RemoveFromConfigManager(config, UavWristPhoneArmPose);
-		RemoveFromConfigManager(config, UavA10LoiterEnabled);
-		RemoveFromConfigManager(config, UavA10LoiterRadius);
-		RemoveFromConfigManager(config, UavA10LoiterAltitude);
-		RemoveFromConfigManager(config, UavA10LoiterOrbitPeriod);
-		RemoveFromConfigManager(config, UavA10LoiterIngressDuration);
-		RemoveFromConfigManager(config, UavA10LoiterIngressDistance);
-		RemoveFromConfigManager(config, UavA10LoiterEngineVolume);
-		RemoveFromConfigManager(config, UavA10LoiterModelPitchOffset);
-		RemoveFromConfigManager(config, UavA10LoiterModelYawOffset);
-		RemoveFromConfigManager(config, UavA10LoiterModelRollOffset);
-		RemoveFromConfigManager(config, HelicopterWaitTime);
-		RemoveFromConfigManager(config, PriorityExfilHelicopterWaitTime);
-		RemoveFromConfigManager(config, HelicopterDispatchDelay);
-		RemoveFromConfigManager(config, PriorityExfilDispatchDelay);
-		RemoveFromConfigManager(config, HelicopterExtractTime);
-		RemoveFromConfigManager(config, PriorityExfilHelicopterExtractTime);
-		RemoveFromConfigManager(config, HelicopterSpeedMultiplier);
-		RemoveFromConfigManager(config, PriorityExfilHelicopterSpeedMultiplier);
-		RemoveFromConfigManager(config, VoiceoverVolume);
-		RemoveFromConfigManager(config, VerbosePhoneLogs);
-		RemoveFromConfigManager(config, VerboseLcdLogs);
-		RemoveFromConfigManager(config, VerboseFikaLogs);
-		RemoveFromConfigManager(config, VerboseDashboardLogs);
-		RemoveFromConfigManager(config, VerbosePaymentLogs);
-	}
-
-	private static void MigrateA10HeadlessRequesterSelfDamageDefault()
-	{
-		if (A10HeadlessRequesterSelfDamageDefaultMigrated?.Value == true)
-		{
-			return;
-		}
-
-		if (A10HeadlessAllowRequesterSelfDamage != null && !A10HeadlessAllowRequesterSelfDamage.Value)
-		{
-			A10HeadlessAllowRequesterSelfDamage.Value = true;
-			FireSupportPlugin.LogSource?.LogInfo("TSC migrated A-10 headless requester self-damage default to enabled to match original Arys behavior.");
-		}
-
-		if (A10HeadlessRequesterSelfDamageDefaultMigrated != null)
-		{
-			A10HeadlessRequesterSelfDamageDefaultMigrated.Value = true;
-		}
-	}
-
-	private static void MigrateUavPhoneReconDefaults()
-	{
-		if (UavPhoneReconDefaultsMigrated?.Value == true)
-		{
-			return;
-		}
-
-		bool changed = false;
-		if (UavDurationSeconds?.Value == 45)
-		{
-			UavDurationSeconds.Value = 480;
-			changed = true;
-		}
-
-		if (UavScanInterval != null && Mathf.Approximately(UavScanInterval.Value, 1f))
-		{
-			UavScanInterval.Value = 5f;
-			changed = true;
-		}
-
-		if (FocusedSweepDurationSeconds?.Value == 30)
-		{
-			FocusedSweepDurationSeconds.Value = 90;
-			changed = true;
-		}
-
-		if (FocusedSweepScanInterval != null &&
-		    Mathf.Approximately(FocusedSweepScanInterval.Value, 0.5f))
-		{
-			FocusedSweepScanInterval.Value = 0.75f;
-			changed = true;
-		}
-
-		if (changed)
-		{
-			FireSupportPlugin.LogSource?.LogInfo(
-				"TSC migrated legacy local UAV timing defaults to match the physical-phone recon contracts.");
-		}
-
-		if (UavPhoneReconDefaultsMigrated != null)
-		{
-			UavPhoneReconDefaultsMigrated.Value = true;
-		}
-	}
-
-	private static void MigratePhoneFramingDefaults()
-	{
-		if (PhoneFramingDefaultsMigrated?.Value == true)
-		{
-			return;
-		}
-
-		if (PhoneZoomFov != null && Mathf.Approximately(PhoneZoomFov.Value, 38f))
-		{
-			PhoneZoomFov.Value = 42f;
-		}
-
-		if (PhoneZoomVerticalFraming != null &&
-		    Mathf.Approximately(PhoneZoomVerticalFraming.Value, 0.12f))
-		{
-			PhoneZoomVerticalFraming.Value = 0.09f;
-		}
-
-		if (PhoneFramingDefaultsMigrated != null)
-		{
-			PhoneFramingDefaultsMigrated.Value = true;
-		}
-	}
-
-	private static void MigratePhoneHorizontalDefault()
-	{
-		if (PhoneHorizontalDefaultMigrated?.Value == true)
-		{
-			return;
-		}
-
-		if (PhoneZoomHorizontalFraming != null &&
-		    Mathf.Approximately(PhoneZoomHorizontalFraming.Value, 0.035f))
-		{
-			PhoneZoomHorizontalFraming.Value = -0.004f;
-		}
-
-		if (PhoneHorizontalDefaultMigrated != null)
-		{
-			PhoneHorizontalDefaultMigrated.Value = true;
-		}
-	}
-
-	private static void MigratePhoneZoomFovDefault()
-	{
-		if (PhoneZoomFovDefaultMigrated?.Value == true)
-		{
-			return;
-		}
-
-		if (PhoneZoomFov != null && Mathf.Approximately(PhoneZoomFov.Value, 42f))
-		{
-			PhoneZoomFov.Value = 45f;
-		}
-
-		if (PhoneZoomFovDefaultMigrated != null)
-		{
-			PhoneZoomFovDefaultMigrated.Value = true;
-		}
-	}
-
-	private static void RemoveFromConfigManager(ConfigFile config, ConfigEntryBase entry)
-	{
-		if (config != null && entry != null)
-		{
-			config.Remove(entry.Definition);
-		}
-	}
-
 	private static void RemoveLegacyPaymentSource(ConfigFile config)
 	{
 		// Binding the old key as text consumes BepInEx's orphaned value without
@@ -986,10 +822,8 @@ internal static class PluginSettings
 
 	private static void SubscribeEffectiveSettingChanges()
 	{
-		TrackEffectiveSetting(PaymentMode);
 		TrackEffectiveSetting(UseServerConfigUrl);
 		TrackEffectiveSetting(ServerConfigUrl);
-		TrackEffectiveSetting(ServerConfigAuthToken);
 		TrackEffectiveSetting(RequireServerConfigInFika);
 		TrackEffectiveSetting(ServerConfigRefreshSeconds);
 		TrackEffectiveSetting(PaymentCurrency);
@@ -999,9 +833,13 @@ internal static class PluginSettings
 		TrackEffectiveSetting(PriorityExfilRequestCostRoubles);
 		TrackEffectiveSetting(UavRequestCostRoubles);
 		TrackEffectiveSetting(FocusedSweepRequestCostRoubles);
+		TrackEffectiveSetting(MortarRequestCostRoubles);
+		TrackEffectiveSetting(EscortRequestCostRoubles);
 		TrackEffectiveSetting(EnablePriorityExfil);
 		TrackEffectiveSetting(EnableDoublePass);
 		TrackEffectiveSetting(EnableFocusedSweep);
+		TrackEffectiveSetting(EnableMortar);
+		TrackEffectiveSetting(EnableEscort);
 		TrackEffectiveSetting(DoubleStrafeSecondPassDelay);
 		TrackEffectiveSetting(A10FikaHeadlessMode);
 		TrackEffectiveSetting(A10HeadlessDamageOriginDistance);
@@ -1009,7 +847,6 @@ internal static class PluginSettings
 		TrackEffectiveSetting(A10HeadlessProjectileOwnerMode);
 		TrackEffectiveSetting(A10HeadlessAllowRequesterSelfDamage);
 		TrackEffectiveSetting(EnableA10HeadlessDirectDamageFallback);
-		TrackEffectiveSetting(EnableA10ClientVisualPrediction);
 		TrackEffectiveSetting(UavDurationSeconds);
 		TrackEffectiveSetting(UavScanInterval);
 		TrackEffectiveSetting(UavRangeMeters);
@@ -1021,7 +858,6 @@ internal static class PluginSettings
 		TrackEffectiveSetting(HelicopterDispatchDelay);
 		TrackEffectiveSetting(PriorityExfilDispatchDelay);
 		TrackEffectiveSetting(HelicopterExtractTime);
-		TrackEffectiveSetting(PriorityExfilHelicopterExtractTime);
 		TrackEffectiveSetting(HelicopterSpeedMultiplier);
 		TrackEffectiveSetting(PriorityExfilHelicopterSpeedMultiplier);
 		TrackEffectiveSetting(RequestCooldown);
@@ -1046,5 +882,16 @@ internal static class PluginSettings
 	{
 		FireSupportItemTransfer.RefreshInteractionAvailability();
 		FireSupportPayment.NotifySettingsChanged(sender);
+	}
+
+	private static ConfigEntry<float> BindClipOnBeat(ConfigFile config, string key, float seconds, string what)
+	{
+		return config.Bind(
+			"Hoist clip-on timing",
+			key,
+			seconds,
+			HiddenDescription(
+				what + " Before the click you can let go with a move key or jump. Applies from the next clip-on.",
+				new AcceptableValueRange<float>(HoistClipOn.MinBeatSeconds, HoistClipOn.MaxBeatSeconds)));
 	}
 }

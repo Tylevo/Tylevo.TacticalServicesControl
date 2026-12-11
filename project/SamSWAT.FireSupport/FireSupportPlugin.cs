@@ -13,6 +13,8 @@ namespace SamSWAT.FireSupport.ArysReloaded;
 [BepInDependency("com.SPT.core", ModMetadata.TARGET_SPT_VERSION)]
 [BepInDependency("com.arys.unitytoolkit", "2.0.2")]
 [BepInDependency("com.wtt.commonlib", "3.0.0")]
+// Optional: the Mortar strike service uses Mortar Strikes by harmonyzt when it is installed.
+[BepInDependency(Integration.MortarBridge.MortarGuid, BepInDependency.DependencyFlags.SoftDependency)]
 // TSC is a derivative replacement for Arys' Fire Support and shares its
 // assembly identity for bundle compatibility; running both corrupts type and
 // bundle resolution, so BepInEx must never load them together.
@@ -40,6 +42,7 @@ public class FireSupportPlugin : BaseUnityPlugin
 		PluginSettings.Initialize(Config);
 		FireSupportServerConfigClient.Initialize();
 		gameObject.AddComponent<UavPhoneHotkeyController>();
+		gameObject.AddComponent<UplinkArmTabletController>();
 	}
 
 	private void Update()

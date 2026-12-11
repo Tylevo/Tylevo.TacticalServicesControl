@@ -1,6 +1,17 @@
 # Changelog
 
-## 1.3.13 - Public Beta (unreleased)
+## 2.0.0 - Public Beta (unreleased)
+
+- Added UH-60 hoist pickup. Clip onto the hook, ride in the v2 harness, and keep the equipped weapon in hand during the lift.
+- Added rotor wash that strengthens as the helicopter descends. Adjust its strength in F12.
+- Added the wrist-mounted TerraGroup Uplink and a separate wrist zoom setting.
+- Added mortar support through Harmony's Bring Back Artillery Strikes. Co-op mortar also requires Harmony's separate Fika Sync add-on on each client and the headless host.
+- Added covered extraction through the optional HH-60 add-on.
+- Included item delivery in the UH-60 Cargo Transfer price. Added per-service currencies and five dashboard presets, with custom presets and import and export.
+- Removed unused F12 settings. The five hoist clip-on timings and the two deploy animation settings are still available in the configuration file.
+- Kept Fulton Skyhook as a separate development add-on. Base TSC hides its controls and leaves Fulton settings out of presets when the add-on is absent. Existing preset files keep their saved values.
+
+### Development notes leading to 1.4.0
 
 ### Source integration - October 7, 2026 (no new release)
 
@@ -19,6 +30,280 @@
 
 See [validation and required in-raid checks](docs/validation/consolidation-20261007.md).
 
+### Source cleanup - December 3, 2026 (no new release)
+
+- Remove about 1,900 lines of code that never ran: the old picture-based phone
+  screens, the old swipe animation, unused payment and tracer helpers, and the
+  old SPT 4.0 build configurations. Retire four unused source files.
+- Remove the old YY radial menu, its rangefinder deploy flow, and the
+  `DirectRadial` and `Hybrid` payment modes. The radial bundle stays because the
+  spotter notices and the cooldown timer still use it. Old configs, presets and
+  Fika packets that hold a retired mode are read as `PhoneAuthorizations`.
+
+### Uplink tablet - December 6, 2026 (no new release)
+
+- New setting **Uplink model** (TerraGroup Phone). **Tablet** (the default) shows
+  the EXO-7 wrist tablet, without its straps, in place of the old phone body
+  when the TSC Uplink is in your hands. The TSC screen is on its glass.
+  **Phone** shows the original phone. The change shows the next time you take
+  out the Uplink.
+- The tablet is as wide as the old phone (1.46 times its real size), so the left
+  hand holds it as before. Its glass is where the old screen was, so the tap
+  and the thumb stay on the glass. The TSC screens keep their layout; the
+  glass is less long for its width, so the screens get dark bands at two edges.
+- If the Uplink model is not as the code expects, the original phone stays and
+  the log says why. The tablet files are built into the plugin
+  (`tools/uplink-tablet`). Tested in the game: the tablet shows in the hands
+  and the TSC screen works on its glass.
+- **Uplink model** has a third value, **Wrist** (test build). While you carry
+  the TSC Uplink, the EXO-7 tablet with its straps stays on your left forearm,
+  at 1.4 times its real size, next to the watch. The straps are shaped to the
+  arm of your outfit: the plugin measures the arm mesh one time, on a worker
+  thread, and keeps the result for the session. The tablet on the arm looks as
+  the tablet in the hands does, and it shows only when the arm shows. To use
+  the Uplink, it still goes into your hands as the tablet, and the tablet on
+  the arm hides while it is there. Tested in the game: the plugin fits the
+  tablet to the arm and puts it on (log), but the back of the forearm faces
+  away from you while you hold a rifle, so you do not see it.
+- **Wrist** (test build, step 2c): when you use the Uplink, your left wrist comes
+  up in front of your eyes with the arm tablet's glass toward you, and the TSC
+  screen moves onto that glass, upright. The hand-held tablet hides and your
+  right hand goes down out of view. The game's left arm solver gets the new
+  target; after the solve, the forearm turns until the glass faces you, and
+  the wrist bones go back to the arm's own rest turn. The radar, deploy and
+  incoming-call screens still use the tablet in your hands. If the raise fails,
+  it stops for the session and the Uplink stays in your hands (log).
+- The item's inspect window shows the EXO-7 tablet in place of the old phone
+  (Uplink model Tablet or Wrist). The loot on the ground and the item icon
+  still show the old phone.
+- The log has a check line for the arm tablet (3 s after it goes on, and when
+  the wrist is up): is it drawn, where is it, and does its glass face you.
+  Not yet tested in the game.
+- New item **TerraGroup TSC Wrist Uplink** (`66f51f3a0000000000000a06`, short
+  name "TSC Wrist"), in place of the setting value Wrist. Put it in a special
+  slot: the strapped tablet stays on your left forearm, and when you use it,
+  your wrist comes up with the TSC screen on the arm tablet. A wrist Uplink
+  that is not in a special slot is not used. The Uplink key takes the TSC
+  device in a special slot first (hand-held or wrist), then a hand-held TSC
+  Uplink that you carry. The incoming-call screen also takes the TSC device in
+  a special slot (it still shows the tablet in your hands).
+- Only one TSC device (the hand-held Uplink or the wrist Uplink) can be in the
+  special slots at a time. The game's own slot check gets this rule, so drag
+  and drop, quick moves and the drop highlights all follow it; the message is
+  "Only one TSC device can be in your special slots." Items that are already
+  in place when a profile loads stay there. If the rule fails, it stops for
+  the session and the game's own checks stay on (log).
+- The wrist Uplink was first an armband-slot item (Ty's test: it had problems).
+  It is now a special-slot item: TSC's special-slot service adds both devices
+  to every special slot (also TSC's fourth slot) and adds each one only once.
+  The armband model patch and its hider are retired. Take a wrist Uplink out
+  of the armband slot after you install this build.
+- The Pilot trades the wrist Uplink for one TSC Uplink and 25,000 roubles
+  (offer `66f51f3a0000000000000a07`, loyalty level 1, its own file
+  `db/CustomAssortSchemes/pilot_wrist_uplink.json`). So the Uplink's quest
+  gate also gates the wrist Uplink. The item is in
+  `db/CustomItems/TscWristUplink.json`.
+- The setting **Uplink model** is now for the hand-held Uplink only (Tablet or
+  Phone). A saved value of Wrist goes back to Tablet.
+- While you sprint, the raised wrist goes down by your side (0.25 s), and it
+  comes back up when you stop. The TSC screen stays on the arm tablet. (Ty's
+  game test of the raise: it works; it looked wonky while running.)
+- The inspect window shows the wrist Uplink as the tablet with its straps.
+- The tablet on the forearm shows only in first person for now.
+
+### Mortar strike - December 6, 2026 (no new release)
+
+- New service **Mortar Strike** in the FIRE SUPPORT category (card 3, key 3).
+  It uses the mod Mortar Strikes 1.1.0 by harmonyzt (`com.harmonyzt.mortar`).
+  Mortar is optional: TSC has no build reference to it, finds its public
+  strike API at run time, and loads after it when it is installed. Without
+  Mortar, the Mortar card is locked and says why; all other services work.
+- When Fika is installed, the service also needs the Mortar Fika addon
+  (`com.harmonyzt.Mortar.Fika`) on every PC and on the headless. Fika raids do
+  not run the solo map setup of the base Mortar mod, and the addon also syncs
+  the map setup, warnings and shell settings to the clients.
+- You mark one point like the A-10 target (no direction step), then pay like
+  the A-10. Default price 200,000 RUB (Casual 100,000, Hardcore 600,000,
+  Barter 2 GP, Classic 200,000). The Pilot quest gate is the same as for the
+  other services. The server dashboard has Mortar price, currency and switch.
+- The raid authority starts the strike: in a solo raid this PC, in a Fika raid
+  the host. A Fika client sends the request to the host through TSC (Mortar's
+  own Fika forwarding accepts only hotkey and flare strikes). The host checks
+  Mortar first (installed, cooldown, active strikes, map artillery). A strike
+  that does not start returns the authorization and tells the player why.
+- Mortar's own limits stay: its strike cooldown (30 s default) and its limit
+  of active strikes (3 default). After a strike, the TSC station cooldown
+  starts, as after an A-10 pass. Factory and Labs need Mortar's setting
+  **Enable On Unsupported Maps**.
+- Fika: the service wire version is now 4. The host sends the Mortar price,
+  currency and switch to the clients. All PCs and the headless must run this
+  TSC version; with different versions, the services stay locked (as before).
+- Server configs from before this change get the Mortar defaults when they
+  load; their other values do not change. A TSC server from before this change
+  does not break the Pilot store: the Mortar row shows as unavailable.
+- New icon `mortar_strike` (neutral, amber and mask). The Pilot store fits
+  seven service rows in the same space. Not yet tested in the game.
+
+### Helicopter escort - December 7, 2026 (no new release)
+
+- New service **Helicopter Escort** in the EXTRACTION category (card 3,
+  key 3). It uses the optional TSC HH-60 add-on (`local.tsc.hh60visual`,
+  0.11.0 or newer). TSC has no build reference to the add-on and no BepInEx
+  dependency on it (the add-on depends on TSC); TSC finds the add-on's public
+  escort API (`TscHh60Visual.TscEscortApi`) at run time. Without the add-on,
+  the card is locked and says why; all other services work.
+- You mark a point like the A-10 target, then pay like the A-10. The HH-60
+  comes in from far away over the mark, then patrols near you, and its door
+  gunners engage hostile AI. Default price 300,000 RUB (Casual 150,000,
+  Hardcore 900,000, Barter 3 GP, Classic 300,000). The server dashboard has
+  the escort price, currency and switch. The Pilot quest gate is the same.
+- TSC keeps the payment only when the add-on reports the helicopter in the
+  air (90 s limit). An escort that does not take off returns the
+  authorization and tells the player why. A raid that ends during the
+  take-off check gets no escort and no charge.
+- Solo raids that this PC hosts only. With Fika, this PC must be the raid
+  host; a Fika client sees the card locked ("RAID HOST ONLY"). The escort is
+  never sent over the Fika network: no new wire version, and the settings
+  packet does not change. The escort price and switch come from the server
+  URL config, not from a Fika host.
+- New phone and store icon `helicopter_escort` (neutral, amber, mask).
+- Tests: 9 new escort tests and 3 updated tests (435 pass).
+
+### Covered extraction - December 7, 2026 (no new release)
+
+- The **Helicopter Escort** card is now **Covered Extraction** (same card 3,
+  key 3, same `Escort` service key, prices, switch and held authorizations).
+  In the game the patrol was too strong: the helicopter circled the player
+  and the door gunners hit bots in the head with every burst.
+- A covered extraction is the normal UH-60 extraction: you mark the
+  landing zone, pay, and the helicopter comes in, waits and extracts like the
+  plain extraction, with the extraction timing. It does not patrol or circle.
+  The request type on the helicopter stays `Escort`; the TSC HH-60 add-on
+  (0.12.0 or newer, API version 2) reads that type and its door gunners give
+  suppressive fire from the approach until the departure. The plain
+  extraction card does not change.
+- The shared UH-60 dispatch gets service hooks: a check before the mark and
+  again before payment, a local-only switch, and accept and fail notices.
+  The covered extraction uses the host rule and the add-on check
+  (`TscEscortApi.CanCoverExtraction`). It stays on this PC: it is never sent
+  over the Fika network. Payment and refunds follow the normal extraction.
+- TSC no longer calls the add-on's patrol escort (`TryStart`, `State`,
+  `Recall`). The add-on 0.11.x is too old for the card; the card says so.
+- Texts: phone title **COVERED EXTRACTION**, store name **COVERED
+  EXTRACTION**, server dashboard **Covered Extraction**. The service is in the
+  extraction preset scope now. Not yet tested in the game.
+
+### Hoist pickup - December 7, 2026 (no new release)
+
+- New setting **Hoist pickup** (Main Settings, on by default). When the
+  extraction helicopter reaches its hover, the crew lowers a steel cable from a
+  hoist over the right cabin door. The hook stops at waist height over the
+  ground below the door (about 2.5 m/s, so about 6 s for 15 m).
+- Go to the hook. Use your interact key for **CLIP ON TO HOIST** (within 1.6 m
+  of the hook). You hear a click, the hook goes to your chest and the crew
+  winches you up. You cannot move, lean, crouch or use items or weapons on the
+  cable (your hands are empty); mouse look stays. EFT's "Extraction in" timer
+  shows the time to the door. The lift takes the extraction time (default
+  10 s), but the winch speed stays between 0.8 and 3 m/s. The extraction
+  completes at the door, through the same endpoint as the ground zone (Fika's
+  extract in a Fika raid, otherwise the session stop).
+- While the hoist works, the ground zone under the helicopter is off. The
+  helicopter does not leave while the cable goes down or carries you (at most
+  100 s more than its window). After a pickup it leaves with the
+  "leaving after pickup" call.
+- If the cable cannot reach the ground at the landing point (no ground, a
+  roof edge more than 3 m above or below the landing point, or a cable under
+  3 m or over 45 m), the ground zone works as before and a notice says so.
+  The same happens with the setting off, and on a PC with no living local
+  player (a dedicated host).
+- If you die on the cable, the hook reels in. If the pickup stops for another
+  reason, you are set down on the ground below you.
+- Both looks (UH-60 and the HH-60 add-on) and the covered extraction use the
+  hoist. It is made from code (boom, pulley, cable, hook; sounds made at run
+  time): no asset and no outside rope code. The player carrier, the input
+  lock, the countdown and the click come from the Fulton work; the hoist
+  position comes from the earlier local rope add-on's helicopter bridge.
+- Local player only: in Fika each player has their own hook, and the other
+  players see you go up without the cable. The clip-on was tested in the game
+  (December 7). The harness pose below replaces the standing pose on the
+  cable.
+
+### Hoist harness pose - December 7, 2026 (no new release)
+
+- New settings **Hoist harness pose** (on by default) and **Hoist lean back
+  (degrees)** (20 by default, 0 to 30), in Main Settings. They apply from the
+  next clip-on.
+- On the hoist you now hang in a harness. Two straps go from your chest to a
+  ring in front of it, and the hook clips into the ring. Your body lies back a
+  little, your legs hang forward with the knees bent, and both hands hold the
+  cable above the hook, to the right of your face. At the clip-on the hands go
+  to the cable first; then, as the cable takes up the slack, the body goes
+  into the harness pose and your feet come just off the ground.
+- In first person you see your own body, legs, hands and the straps. The view
+  is at the eyes of the posed head. When you look further than the head and
+  chest can turn, your body turns on the cable after the look.
+- The pose is made with the body parts of the Fulton work: the pose solver,
+  the skeleton table, the first-person body and the ride camera (copied
+  without change), plus two small helper files. No Fulton service code and no
+  Fulton asset came over.
+- With the setting off, or if the body's skeleton is not EFT's player
+  skeleton, you hang standing up as before. Every way the ride ends (the
+  extraction, set down, death, the end of the raid) gives the body, the
+  rendering and the camera back to EFT.
+- Local player only: other Fika players still see the standing pose. Not yet
+  tested in the game.
+
+### Hoist models and screen dust - December 7, 2026 (no new release)
+
+- New hoist models, made in Blender for TSC (extras/hoist-assets), in place of
+  the simple shapes: a rescue hoist unit over the right cabin door (an olive
+  drum with its motor, gearbox and boom, and "RESCUE HOIST" and "KEEP CLEAR OF
+  HOOK" stencils), and a hook block (a rubber bumper, a yellow weight rated
+  600 lb / 272 kg, a swivel and a hook with a spring latch). The cable has a
+  wire-rope look. Without the model files the simple shapes stay.
+- In the harness pose you now wear a full rescue harness: a sit harness (a
+  padded waist belt and a padded loop round each leg) and a chest harness.
+  Three lifting straps (from the left and right chest D-rings and from the
+  front of the waist belt) meet in a steel link, and the hook holds the link.
+  The leg loops move with the legs. The two line straps stay only for when the
+  model files are missing.
+- The harness is fitted to what you wear, one time at the clip-on: the chest
+  harness gets wider over a plate carrier and smaller over a shirt, the waist
+  belt goes round your pants, and each leg loop gets bigger or smaller for
+  your pants. The chest harness is the Fulton chest harness and uses its fit
+  rules (FultonHarnessFit, copied for this).
+- The right hand holds the hook under its top, and the left hand holds the
+  left chest strap.
+- The hoist models are decoded while the raid loads, so the hover does not
+  stop for them.
+- The TSC Uplink screen (the phone and the wrist tablet) now has light dust,
+  finger smudges and fine scratches on its glass (harmony's idea). New
+  setting **Screen dust and smudges** (TerraGroup Phone, 0 to 1, 0.75 by
+  default; 0 is a clean screen). Changes show at once.
+- Not yet tested in the game.
+
+### Fulton Skyhook on the phone, as an add-on - December 7, 2026 (no new release)
+
+- The Fulton Skyhook (the Fulton work, round 23) is now the TSC Fulton add-on:
+  its own plugin, `Tylevo.TacticalServicesControl.Fulton`, in its own folder
+  next to TSC (`BepInEx/plugins/Tylevo.TacticalServicesControl.Fulton`). Its
+  source is `project/Tylevo.TacticalServicesControl.Fulton`, built with the TSC
+  solution. Its settings are in F12 under the add-on.
+- TSC has the Fulton Skyhook card: the fourth card of the phone's Extraction
+  tab (key 4; the four cards there are smaller), and a row in the Pilot's
+  store. TSC also has its price (175,000 roubles by default, "Fulton" in the
+  server settings and presets), its payment, and the Pilot's Fulton kit offer
+  and kit item on the server.
+- Without the add-on, TSC runs and the card stays locked ("NEEDS FULTON
+  ADD-ON"). TSC accepts only an add-on from the same TSC build; another build
+  is refused, and the card stays locked ("WRONG FULTON ADD-ON").
+- The Fulton service number is 18 (14 and 16 are the mortar strike and the
+  covered extraction). No other service number or payment key changed.
+- The body parts that the hoist shares with the Fulton stay in TSC. Two small
+  helper files have their own names in TSC (FultonBodyMath, FultonRideSettings),
+  because two plugins cannot both have a FultonDangle or a FultonSettings.
+- Not yet tested in the game.
+
 ### Candidate features
 
 - **Choose how you pay.** Each service can use RUB, USD, EUR, GP coins or Bitcoin. GP and Bitcoin come from your stash, including containers. Changing currency doesn't convert the price.
@@ -27,6 +312,7 @@ See [validation and required in-raid checks](docs/validation/consolidation-20261
 - **Save and share your setup.** Save custom presets and share them as JSON files or codes that work offline. **Save Config** activates the settings; saving a preset just keeps a copy.
 - **Stash-only payments.** Every service uses stash funds, including Classic and imported presets. Older carried-money settings migrate automatically; prices and purchased credits are preserved.
 - **Use any special slot.** The Uplink fits existing special slots, including modded pocket layouts, without moving saved items or replacing other mods' slot filters.
+- **Phone-only deployment.** The old YY radial menu and its DirectRadial and Hybrid payment modes are gone. Every deployment uses a phone authorization. Older configs and presets that use those modes switch automatically.
 - **Optional deployment after purchase.** Enable **Deploy after phone purchase** in F12 to finish the purchase animation and continue into designation or UAV activation using the purchased authorization.
 - **Readable deployment phone.** Separate deployment zoom controls default to a 45-degree FOV, ease out during sprint, and restore the raid view when the phone closes.
 - **A cleaner dashboard.** Darker Tarkov-style colors, green switches, wider dropdowns and a dedicated presets page with the sharing controls always visible.

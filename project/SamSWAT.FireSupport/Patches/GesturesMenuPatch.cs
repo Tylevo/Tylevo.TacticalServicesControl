@@ -68,15 +68,6 @@ public class GesturesMenuPatch : ModulePatch
 			{
 				children.Add(fireSupportController);
 			}
-
-			if (FireSupportUI.IsRadialWorkflowEnabled())
-			{
-				var gesturesBindPanel = (GesturesBindPanel)AccessTools.Field(typeof(GesturesMenu),
-						"_gesturesBindPanel")
-					.GetValue(gesturesMenu);
-
-				gesturesBindPanel.transform.localPosition = new Vector3(0, -530, 0);
-			}
 		}
 		catch (OperationCanceledException) {}
 		catch (Exception ex)
@@ -117,6 +108,6 @@ public class GesturesMenuPatch : ModulePatch
 	private static bool IsFireSupportDevice(Item item)
 	{
 		return item.TemplateId == ItemConstants.RANGEFINDER_TPL ||
-		       item.TemplateId == UavDeviceConstants.UavDeviceTpl;
+		       UavDeviceConstants.IsUavDeviceTemplate(item);
 	}
 }

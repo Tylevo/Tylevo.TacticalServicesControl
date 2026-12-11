@@ -692,18 +692,6 @@ internal static class HelicopterItemTransferSourceContractTests
 		AssertEx.Contains(
 			"ESupportType.PriorityExfil => \"UH-60 CARGO TRANSFER\"",
 			phone);
-		AssertEx.Contains(
-			"ESupportType.PriorityExfil => \"CARGO ONLY\"",
-			phone);
-		AssertEx.Contains(
-			"TG_03_PriorityExfil_Review_Rotate.png",
-			phone);
-		AssertEx.Contains(
-			"TG_04_PriorityExfil_ConfirmSwipe.png",
-			phone);
-		AssertEx.Contains(
-			"TG_06_PriorityExfil_Authorized.png",
-			phone);
 		AssertEx.False(
 			mainMenu.Contains("UH-60 PRIORITY EXFIL", StringComparison.Ordinal),
 			"The storefront must expose the replacement Cargo Transfer product.");

@@ -1,0 +1,190 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>SamSWAT.FireSupport.ArysReloaded.Fulton</RootNamespace>
+    <AssemblyName>Tylevo.TacticalServicesControl.Fulton</AssemblyName>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Authors>Tylevo</Authors>
+    <Copyright>Copyright (c) Tylevo 2026</Copyright>
+    <Company />
+    <IsPackable>false</IsPackable>
+    <AssemblyCSharpReferenceFile Condition=" '$(AssemblyCSharpReferenceFile)' == '' ">Assembly-CSharp.dll</AssemblyCSharpReferenceFile>
+    <CopyToOutputDir>$(MSBuildThisFileDirectory)CopyToOutput</CopyToOutputDir>
+    <AddonFolderName>Tylevo.TacticalServicesControl.Fulton</AddonFolderName>
+  </PropertyGroup>
+
+  <!--
+    The TSC Fulton add-on: the Fulton Skyhook pickup (the aircraft, the balloon, the kit, the ride).
+    It goes in its own plugin folder, BepInEx/plugins/Tylevo.TacticalServicesControl.Fulton, next
+    to TSC. TSC has the Fulton card, its price and its payment, and works without this add-on.
+    The add-on runs TSC's own code, so TSC lets it see TSC's internal types (InternalsVisibleTo in
+    SamSWAT.FireSupport.Core.csproj), and TSC accepts only an add-on built with the same TSC version.
+  -->
+
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'SPT-4.1 Release|AnyCPU' ">
+    <AssemblyCSharpReferenceFile>hollowed.dll</AssemblyCSharpReferenceFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="0Harmony">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\$(AssemblyCSharpReferenceFile)</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="BepInEx">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\BepInEx.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Comfort">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\Comfort.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="DissonanceVoip">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\DissonanceVoip.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="ItemComponent.Types">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\ItemComponent.Types.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="ItemTemplate.Types">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\ItemTemplate.Types.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\Newtonsoft.Json.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Sirenix.Serialization">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\Sirenix.Serialization.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="spt-reflection">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\spt-reflection.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="spt-common">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\spt-common.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UniTask">
+      <HintPath>$(SptBepInExPluginsDir)UnityToolkit\UniTask.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UniTask.Linq">
+      <HintPath>$(SptBepInExPluginsDir)UnityToolkit\UniTask.Linq.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\UnityEngine.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.AnimationModule">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\UnityEngine.AnimationModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.AssetBundleModule">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\UnityEngine.AssetBundleModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.AudioModule">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\UnityEngine.AudioModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.InputLegacyModule">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\UnityEngine.InputLegacyModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.ImageConversionModule">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\UnityEngine.ImageConversionModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.ParticleSystemModule">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\UnityEngine.ParticleSystemModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.PhysicsModule">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\UnityEngine.PhysicsModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UI">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\UnityEngine.UI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UIModule">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\UnityEngine.UIModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UIElementsModule">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\UnityEngine.UIElementsModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UnityWebRequestModule">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\UnityEngine.UnityWebRequestModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UnityWebRequestAudioModule">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\UnityEngine.UnityWebRequestAudioModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.TextRenderingModule">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\UnityEngine.TextRenderingModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Unity.TextMeshPro">
+      <HintPath>$(TscSharedAssembliesRoot)$(SptVersion)\Unity.TextMeshPro.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityToolkit">
+      <HintPath>$(SptBepInExPluginsDir)UnityToolkit\UnityToolkit.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="WTT-ClientCommonLib">
+      <HintPath>$(SptBepInExPluginsDir)WTT-ClientCommonLib\WTT-ClientCommonLib.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="ZLinq">
+      <HintPath>$(SptBepInExPluginsDir)UnityToolkit\ZLinq.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="ZLinq.Unity">
+      <HintPath>$(SptBepInExPluginsDir)UnityToolkit\ZLinq.Unity.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="ZLinq.Unity.UnityCollectoins">
+      <HintPath>$(SptBepInExPluginsDir)UnityToolkit\ZLinq.Unity.UnityCollectoins.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="ZString">
+      <HintPath>$(SptBepInExPluginsDir)UnityToolkit\ZString.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SamSWAT.FireSupport\SamSWAT.FireSupport.Core.csproj">
+      <Private>false</Private>
+    </ProjectReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Remove="build\**" />
+    <Compile Remove="build\**" />
+    <EmbeddedResource Remove="build\**" />
+    <None Remove="obj\**" />
+    <Compile Remove="obj\**" />
+    <EmbeddedResource Remove="obj\**" />
+    <None Remove="CopyToOutput\**" />
+  </ItemGroup>
+
+  <Target Name="PostBuild" AfterTargets="PostBuildEvent" Condition=" '$(SkipTscDeploy)' != 'true' ">
+    <Exec Command="if not exist &quot;$(SptBepInExPluginsDir)$(AddonFolderName)&quot; (&#xA;    mkdir &quot;$(SptBepInExPluginsDir)$(AddonFolderName)&quot;&#xA;)&#xA;&#xA;copy &quot;$(TargetPath)&quot; &quot;$(SptBepInExPluginsDir)$(AddonFolderName)\$(TargetFileName)&quot;&#xA;(robocopy &quot;$(CopyToOutputDir)&quot; &quot;$(SptBepInExPluginsDir)$(AddonFolderName)&quot; /E /XF .gitkeep) ^&amp; if %ERRORLEVEL% leq 3 exit 0" />
+  </Target>
+</Project>

@@ -12,6 +12,8 @@ public sealed class HeliExfiltrationService
 		int maxRequests)
 		: base(spotter, maxRequests)
 	{
+		// The hoist's props are decoded while the raid loads, not at the hover (the covered extraction uses them too).
+		HoistExtractionPoint.PreloadProps();
 	}
 
 	public override ESupportType SupportType => ESupportType.Extract;

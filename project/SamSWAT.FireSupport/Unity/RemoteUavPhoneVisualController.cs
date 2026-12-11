@@ -542,6 +542,8 @@ public sealed class RemoteUavPhoneVisualController : UpdatableComponentBase
 			ESupportType.Extract => "EXFIL",
 			ESupportType.PriorityExfil => "PXFIL",
 			ESupportType.FocusedSweep => "FOCUS",
+			ESupportType.Mortar => "MRTR",
+			ESupportType.Escort => "CXFIL",
 			ESupportType.Uav => "UAV",
 			_ => "LINK"
 		};

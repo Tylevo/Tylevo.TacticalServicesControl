@@ -12,6 +12,7 @@ public sealed class FireSupportPresetStore
 	public const int MaxPresetBytes = 32 * 1024;
 	private static readonly JsonSerializerOptions s_json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true };
 	private static readonly Regex s_idPattern = new("\\Acustom-[a-f0-9]{32}\\z", RegexOptions.CultureInvariant);
+	private static readonly JsonElement s_phoneAuthorizations = JsonSerializer.SerializeToElement("PhoneAuthorizations");
 	private readonly object _gate = new();
 	private readonly string _directory;
 	private readonly Dictionary<string, JsonElement> _fields;
@@ -221,6 +222,19 @@ public sealed class FireSupportPresetStore
 				if (value.ValueKind != JsonValueKind.String || value.GetString() is not
 				    ("CarriedRoubles" or "StashRoubles" or "PreferCarriedThenStash" or "PreferStashThenCarried"))
 				{ error = "The preset setting has an invalid type or value: paymentSource."; return false; }
+				continue;
+			}
+			if (setting.Name == "paymentMode" && value.ValueKind == JsonValueKind.String &&
+			    value.GetString() is ("DirectRadial" or "Hybrid"))
+			{
+				// Presets saved before the YY radial was removed can hold its retired
+				// payment modes. TSC now runs both as phone payments.
+				value = s_phoneAuthorizations;
+			}
+			if (!_fields.ContainsKey(setting.Name) && FireSupportServerConfigService.IsFultonSetting(setting.Name))
+			{
+				// A preset made with the TSC Fulton add-on, read without it: its Fulton values are left
+				// out here. A saved file on disk keeps them, so they come back with the add-on.
 				continue;
 			}
 			if (!_fields.TryGetValue(setting.Name, out JsonElement field))

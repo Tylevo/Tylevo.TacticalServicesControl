@@ -104,6 +104,22 @@ public struct Vector3 : IEquatable<Vector3>
 	}
 }
 
+/// <summary>The UnityEngine.KeyCode values the Fulton hotkey tests use, with Unity's numbers.</summary>
+public enum KeyCode
+{
+	None = 0,
+	Slash = 47,
+	W = 119,
+	KeypadDivide = 267,
+	Insert = 277,
+	End = 279,
+	F9 = 290,
+	F10 = 291,
+	LeftShift = 304,
+	LeftControl = 306,
+	LeftAlt = 308,
+}
+
 public static class Mathf
 {
 	public static float Max(float left, float right)

@@ -21,20 +21,6 @@ internal static class ProgressionDispatchSourceContractTests
 	}
 
 	[RegressionTest]
-	private static void NonpersistentPaidRetryPassesPreflightWithoutASecondStashBalance()
-	{
-		string source = Read("project/SamSWAT.FireSupport/Unity/FireSupportPayment.cs");
-		string preflight = Member(source, "public static bool CanDeployFromRadial(");
-		int localCredit = preflight.IndexOf("FireSupportAuthorizations.HasLocalDeployable(supportType)", StringComparison.Ordinal);
-		int cash = preflight.IndexOf("return CanAfford(supportType, notify);", StringComparison.Ordinal);
-		AssertEx.Contains("paymentMode == PaymentMode.DirectRadial && !_serverPurchasePersistenceEnabled", preflight);
-		AssertEx.True(localCredit >= 0 && cash > localCredit,
-			"A refunded direct-payment credit must pass preflight even if the first payment spent the last stash cash.");
-		string credits = Read("project/SamSWAT.FireSupport/Unity/FireSupportAuthorizations.cs");
-		AssertEx.Contains("FireSupportServiceAvailability.IsServiceEnabled(type) && GetLocal(type) + GetBaseRequestRefunds(type) > 0", credits);
-	}
-
-	[RegressionTest]
 	private static void ManualPaymentsVerifyBeforeAnyLocalOrPersistentCharge()
 	{
 		string payment = Read("project/SamSWAT.FireSupport/Unity/FireSupportPayment.cs");
@@ -52,7 +38,6 @@ internal static class ProgressionDispatchSourceContractTests
 		AssertEx.False(Member(payment, "public static async UniTask<bool> CommitConsumedAuthorizationAsync(")
 			.Contains("EnsureLocalProgressionVerifiedAsync", StringComparison.Ordinal));
 	}
-
 
 	[RegressionTest]
 	private static void AutoPurchasedCreditsAreConsumedOnceInEveryPaymentMode()

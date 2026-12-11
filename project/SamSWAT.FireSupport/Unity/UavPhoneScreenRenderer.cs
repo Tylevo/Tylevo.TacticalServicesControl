@@ -5,8 +5,6 @@ using System.Globalization;
 using System.IO;
 using Comfort.Common;
 using EFT;
-using Newtonsoft.Json.Linq;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -55,14 +53,18 @@ public readonly struct UavPhoneScreenContext
 public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 {
 	private const int RenderLayer = 31;
+
+	/// <summary>The screen wear layer (assets/content/ui/phone): dust, finger smudges and fine scratches on the glass.</summary>
+	internal const string ScreenWearRelativePath = "screen/screen_wear.png";
+
+	/// <summary>How strongly the wear layer shows by default (the "Screen dust and smudges" setting, 0 to 1).</summary>
+	internal const float DefaultScreenWear = 0.75f;
+
+	/// <summary>The wear layer's canvas is drawn after the screen's own (-100): over the whole picture, the UI and its fades.</summary>
+	private const int ScreenWearSortingOrder = -50;
 	private const int LongSide = 1024;
 	private const int MinSide = 256;
 	private const string PhoneAssetRoot = "assets/content/ui/phone";
-	private const string DynamicTextLayoutRelativePath = "docs/dynamic_text_layout.json";
-	private const int LandscapeLayoutWidth = 1024;
-	private const int LandscapeLayoutHeight = 512;
-	private const int PortraitLayoutWidth = 512;
-	private const int PortraitLayoutHeight = 1024;
 	private const int RadarHudTextureWidth = 432;
 	private const int RadarHudTextureHeight = 768;
 	private const float RadarHudPlotX = 28f;
@@ -70,19 +72,12 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 	private const float RadarHudPlotSize = 376f;
 	private const float RadarHudDisplayScale = 0.5f;
 	private const float RadarHudMargin = 24f;
-	private const float OpaqueScreenPlaneScale = 1.01f;
-	private const float SwipeArrowAnimationSeconds = 1.05f;
 	private const string SwipeArrowRelativePath = "animations/swipe_up/swipe_arrow_sprite.png";
-	private const string SwipeFrameRelativePathFormat = "animations/swipe_up/frames_512x1024/swipe_{0:00}.png";
-	private const int SwipeFrameCount = 12;
 	private const float UavRadarTextRefreshSeconds = 0.1f;
-	private static readonly Rect SwipeAnimationMaskRect = new Rect(46f, 482f, 422f, 270f);
 
 	private static Sprite s_whiteSprite;
-	private static readonly Dictionary<string, Sprite> s_phoneSprites = new();
 	private static readonly Dictionary<string, Sprite> s_overlaySprites = new();
 	private static readonly HashSet<string> s_missingPhoneSprites = new();
-	private static Dictionary<string, List<DynamicTextField>> s_dynamicTextLayout;
 	private static string s_pluginDirectory;
 
 	private int _texWidth = 432;
@@ -100,6 +95,8 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 	private Material _previousScreenMaterial;
 	private Material[] _previousScreenMaterials;
 	private Material _screenMaterial;
+	private Canvas _wearCanvas;
+	private RawImage _wearImage;
 	private Texture _previousMainTex;
 	private Vector2 _previousTextureScale = Vector2.one;
 	private Vector2 _previousTextureOffset = Vector2.zero;
@@ -147,9 +144,6 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 	private int _deploySelectionIndex;
 	private Text _deniedReasonText;
 	private Text _deniedDetailText;
-	private Image _swipeArrowImage;
-	private Sprite[] _swipeFrameSprites;
-	private Coroutine _swipeAnimationCoroutine;
 	private RectTransform _uavRadarPlot;
 	private RectTransform _uavRadarSweepTransform;
 	private Image _uavRadarScanProgressImage;
@@ -202,6 +196,7 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 		BuildDeployBootScreen();
 		BuildUavRadarLiveScreen();
 		BuildDangerCloseWarningScreen();
+		BuildScreenWear();
 		BindRenderTexture(uvRect);
 		if (TscDiagnostics.VerboseLcd)
 		{
@@ -250,8 +245,6 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 			_stateFadeCoroutine = null;
 		}
 		ResetNativeScreens();
-		_swipeArrowImage = null;
-		_swipeFrameSprites = null;
 		ResetUavRadarUiReferences();
 		for (int i = _canvas.transform.childCount - 1; i >= 0; i--)
 		{
@@ -348,6 +341,10 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 
 		_shutdown = true;
 		UnsubscribeSettingChanges();
+		if (PluginSettings.PhoneScreenWear != null)
+		{
+			PluginSettings.PhoneScreenWear.SettingChanged -= OnScreenWearChanged;
+		}
 		UnsubscribeRadarHudPosition();
 		StopSwipeAnimation();
 		if (_stateFadeCoroutine != null)
@@ -423,6 +420,13 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 		{
 			Destroy(_canvas.gameObject);
 			_canvas = null;
+		}
+
+		if (_wearCanvas != null)
+		{
+			Destroy(_wearCanvas.gameObject);
+			_wearCanvas = null;
+			_wearImage = null;
 		}
 
 		if (_camera != null)
@@ -661,6 +665,75 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 		CanvasScaler scaler = canvasObject.AddComponent<CanvasScaler>();
 		scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
 		scaler.referencePixelsPerUnit = 100f;
+	}
+
+	/// <summary>
+	/// The screen wear layer: a canvas of its own in front of the screen's canvas (a rebuild of the screens leaves it),
+	/// drawn by the same camera into the screen's picture, so the marks are on the glass of the phone and of the wrist
+	/// tablet alike, whatever the UI shows or how it turns. It covers the picture at one texel to one pixel (cropped,
+	/// never stretched), takes no clicks, and shows as strongly as the setting says. Cosmetic: without its picture the
+	/// screen is clean.
+	/// </summary>
+	private void BuildScreenWear()
+	{
+		try
+		{
+			Sprite sprite = LoadOverlaySprite(ScreenWearRelativePath);
+			if (sprite == null || sprite.texture == null)
+			{
+				return;
+			}
+
+			GameObject wearObject = new("TSC Phone Screen Wear");
+			wearObject.transform.SetParent(transform, false);
+			wearObject.layer = RenderLayer;
+			_wearCanvas = wearObject.AddComponent<Canvas>();
+			_wearCanvas.renderMode = RenderMode.ScreenSpaceCamera;
+			_wearCanvas.worldCamera = _camera;
+			_wearCanvas.planeDistance = 0.5f;
+			_wearCanvas.sortingOrder = ScreenWearSortingOrder;
+			CanvasScaler scaler = wearObject.AddComponent<CanvasScaler>();
+			scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+			scaler.referencePixelsPerUnit = 100f;
+
+			GameObject imageObject = new("dust and smudges");
+			imageObject.layer = RenderLayer;
+			imageObject.transform.SetParent(wearObject.transform, false);
+			RectTransform rect = imageObject.AddComponent<RectTransform>();
+			rect.anchorMin = Vector2.zero;
+			rect.anchorMax = Vector2.one;
+			rect.offsetMin = Vector2.zero;
+			rect.offsetMax = Vector2.zero;
+			_wearImage = imageObject.AddComponent<RawImage>();
+			_wearImage.texture = sprite.texture;
+			_wearImage.raycastTarget = false;
+			_wearImage.uvRect = new Rect(0f, 0f, Mathf.Min(1f, (float)_texWidth / sprite.texture.width),
+				Mathf.Min(1f, (float)_texHeight / sprite.texture.height));
+			ApplyScreenWear();
+			if (PluginSettings.PhoneScreenWear != null)
+			{
+				PluginSettings.PhoneScreenWear.SettingChanged += OnScreenWearChanged;
+			}
+		}
+		catch (Exception ex)
+		{
+			FireSupportPlugin.LogSource.LogWarning($"TSC phone screen wear layer skipped: {ex.Message}");
+		}
+	}
+
+	private void OnScreenWearChanged(object sender, EventArgs args) => ApplyScreenWear();
+
+	/// <summary>The wear layer as strong as the setting says; at 0 it is not drawn.</summary>
+	private void ApplyScreenWear()
+	{
+		if (_wearImage == null)
+		{
+			return;
+		}
+
+		float strength = Mathf.Clamp01(PluginSettings.PhoneScreenWear?.Value ?? DefaultScreenWear);
+		_wearImage.color = new Color(1f, 1f, 1f, strength);
+		_wearImage.enabled = strength > 0.001f;
 	}
 
 	private void BuildRadarHudOutput(UavRadarHudPosition position)
@@ -1341,16 +1414,6 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 		return string.Join("; ", parts);
 	}
 
-	private static int GetSmallestAxis(Vector3 value)
-	{
-		if (value.x <= value.y && value.x <= value.z)
-		{
-			return 0;
-		}
-
-		return value.y <= value.z ? 1 : 2;
-	}
-
 	private static float GetAxis(Vector3 value, int axis)
 	{
 		return axis switch
@@ -1358,16 +1421,6 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 			0 => value.x,
 			1 => value.y,
 			_ => value.z
-		};
-	}
-
-	private static Vector3 AxisVector(int axis)
-	{
-		return axis switch
-		{
-			0 => Vector3.right,
-			1 => Vector3.up,
-			_ => Vector3.forward
 		};
 	}
 
@@ -1387,8 +1440,8 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 		float sx = Mathf.Min(w / 432f, h / 768f);
 		int F(int size) => Mathf.RoundToInt(size * sx);
 
-		// Palette from assets/content/ui/phone/docs/design_system.json so the
-		// code-drawn deploy screen matches the purchase PNG set.
+		// TerraGroup phone palette: the same colors as the code-drawn purchase
+		// screens. (The old design_system.json is in the Workshop backups.)
 		Color text = new(0.863f, 0.847f, 0.784f);          // #DCD8C8
 		Color muted = new(0.616f, 0.600f, 0.549f);         // #9D998C
 		Color amber = new(0.804f, 0.620f, 0.329f);         // #CD9E54
@@ -1970,38 +2023,6 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 		_uavRadarLastNextScanTenths = int.MinValue;
 	}
 
-	private void AddDeniedReasonOverlay(RectTransform root, bool portrait)
-	{
-		if (root == null)
-		{
-			return;
-		}
-
-		Rect panelRect = ConvertLayoutRect(new Rect(92f, 584f, 328f, 96f), root, portrait);
-		AddPanel(root, panelRect, new Color(0.055f, 0.062f, 0.06f, 0.98f));
-
-		Rect reasonRect = ConvertLayoutRect(new Rect(102f, 594f, 308f, 34f), root, portrait);
-		_deniedReasonText = AddText(
-			root,
-			string.Empty,
-			Mathf.RoundToInt(ScaleFontSize(27, root, portrait)),
-			FontStyle.Bold,
-			new Color(1f, 0.34f, 0.29f),
-			reasonRect,
-			TextAnchor.MiddleCenter);
-
-		Rect detailRect = ConvertLayoutRect(new Rect(108f, 636f, 296f, 40f), root, portrait);
-		_deniedDetailText = AddText(
-			root,
-			string.Empty,
-			Mathf.RoundToInt(ScaleFontSize(17, root, portrait)),
-			FontStyle.Normal,
-			new Color(0.82f, 0.8f, 0.72f),
-			detailRect,
-			TextAnchor.UpperCenter);
-		UpdateDeniedReasonText();
-	}
-
 	private void UpdateDeniedReasonText()
 	{
 		if (_deniedReasonText != null)
@@ -2013,242 +2034,6 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 		{
 			_deniedDetailText.text = FireSupportPayment.GetLastPurchaseDenialDetail(_context.SupportType);
 		}
-	}
-
-	private bool TryBuildAssetScreen(
-		string name,
-		string relativePath,
-		bool portrait,
-		out CanvasGroup group)
-	{
-		group = null;
-		Sprite sprite = LoadPhoneSprite(relativePath);
-		if (sprite == null)
-		{
-			return false;
-		}
-
-		RectTransform root = CreateScreenRoot(name, portrait);
-		group = root.gameObject.AddComponent<CanvasGroup>();
-
-		Image image = root.GetComponent<Image>();
-		image.sprite = sprite;
-		image.color = Color.white;
-		image.type = Image.Type.Simple;
-		image.preserveAspect = false;
-
-		return true;
-	}
-
-	private void BuildSwipeAnimationOverlay(RectTransform root)
-	{
-		_swipeArrowImage = null;
-		_swipeFrameSprites = null;
-		if (root == null)
-		{
-			return;
-		}
-
-		_swipeFrameSprites = LoadSwipeFrameSprites();
-		Sprite firstFrame = _swipeFrameSprites.Length > 0 ? _swipeFrameSprites[0] : LoadOverlaySprite(SwipeArrowRelativePath);
-		if (firstFrame == null)
-		{
-			return;
-		}
-
-		float scaleX = root.sizeDelta.x / PortraitLayoutWidth;
-		float scaleY = root.sizeDelta.y / PortraitLayoutHeight;
-		Rect scaledMaskRect = new Rect(
-			SwipeAnimationMaskRect.x * scaleX,
-			SwipeAnimationMaskRect.y * scaleY,
-			SwipeAnimationMaskRect.width * scaleX,
-			SwipeAnimationMaskRect.height * scaleY);
-
-		GameObject maskObject = new("TerraGroup Swipe Animation Mask");
-		maskObject.layer = RenderLayer;
-		maskObject.transform.SetParent(root, false);
-
-		RectTransform maskTransform = maskObject.AddComponent<RectTransform>();
-		maskTransform.anchorMin = new Vector2(0f, 1f);
-		maskTransform.anchorMax = new Vector2(0f, 1f);
-		maskTransform.pivot = new Vector2(0f, 1f);
-		maskTransform.anchoredPosition = new Vector2(scaledMaskRect.x, -scaledMaskRect.y);
-		maskTransform.sizeDelta = new Vector2(scaledMaskRect.width, scaledMaskRect.height);
-
-		Image maskImage = maskObject.AddComponent<Image>();
-		maskImage.sprite = WhiteSprite;
-		maskImage.color = new Color(1f, 1f, 1f, 0.01f);
-		maskImage.raycastTarget = false;
-
-		Mask mask = maskObject.AddComponent<Mask>();
-		mask.showMaskGraphic = false;
-
-		GameObject arrowObject = new("TerraGroup Swipe Arrow Overlay");
-		arrowObject.layer = RenderLayer;
-		arrowObject.transform.SetParent(maskTransform, false);
-
-		RectTransform rectTransform = arrowObject.AddComponent<RectTransform>();
-		rectTransform.anchorMin = new Vector2(0f, 1f);
-		rectTransform.anchorMax = new Vector2(0f, 1f);
-		rectTransform.pivot = new Vector2(0f, 1f);
-		rectTransform.anchoredPosition = new Vector2(-scaledMaskRect.x, scaledMaskRect.y);
-		rectTransform.sizeDelta = root.sizeDelta;
-
-		Image image = arrowObject.AddComponent<Image>();
-		image.sprite = firstFrame;
-		image.color = new Color(1f, 1f, 1f, 0f);
-		image.preserveAspect = false;
-		image.raycastTarget = false;
-
-		_swipeArrowImage = image;
-		SetSwipeArrowProgress(0f);
-	}
-
-	private static Sprite[] LoadSwipeFrameSprites()
-	{
-		List<Sprite> frames = new();
-		for (int i = 0; i < SwipeFrameCount; i++)
-		{
-			Sprite frame = LoadOverlaySprite(string.Format(CultureInfo.InvariantCulture, SwipeFrameRelativePathFormat, i));
-			if (frame != null)
-			{
-				frames.Add(frame);
-			}
-		}
-
-		return frames.ToArray();
-	}
-
-	private void AddDynamicTextOverlays(RectTransform root, string relativePath, bool portrait)
-	{
-		if (root == null)
-		{
-			return;
-		}
-
-		string fileName = Path.GetFileName(relativePath);
-		if (string.IsNullOrEmpty(fileName) ||
-		    !TryGetDynamicTextFields(fileName, out List<DynamicTextField> fields))
-		{
-			return;
-		}
-
-		foreach (DynamicTextField field in fields)
-		{
-			string value = ResolveDynamicTextValue(field);
-			if (string.IsNullOrEmpty(value))
-			{
-				continue;
-			}
-
-			AddTmpText(root, value, field, portrait);
-		}
-	}
-
-	private TextMeshProUGUI AddTmpText(
-		RectTransform parent,
-		string text,
-		DynamicTextField field,
-		bool portrait)
-	{
-		Rect rect = ConvertLayoutRect(field.Rect, parent, portrait);
-		GameObject gameObject = new($"Dynamic Text - {field.Name}");
-		gameObject.layer = RenderLayer;
-		gameObject.transform.SetParent(parent, false);
-
-		RectTransform rt = gameObject.AddComponent<RectTransform>();
-		rt.anchorMin = new Vector2(0f, 1f);
-		rt.anchorMax = new Vector2(0f, 1f);
-		rt.pivot = new Vector2(0f, 1f);
-		rt.anchoredPosition = new Vector2(rect.x, -rect.y);
-		rt.sizeDelta = new Vector2(rect.width, rect.height);
-
-		TextMeshProUGUI label = gameObject.AddComponent<TextMeshProUGUI>();
-		label.text = text;
-		label.fontSize = ScaleFontSize(field.FontSize, parent, portrait);
-		label.fontStyle = FontStyles.Bold;
-		label.color = field.Color;
-		label.alignment = ToTmpAlignment(field.Alignment);
-		label.enableWordWrapping = false;
-		label.overflowMode = TextOverflowModes.Overflow;
-		label.raycastTarget = false;
-		return label;
-	}
-
-	private static Rect ConvertLayoutRect(Rect layoutRect, RectTransform root, bool portrait)
-	{
-		Vector2 size = root.sizeDelta;
-		float layoutWidth = portrait ? PortraitLayoutWidth : LandscapeLayoutWidth;
-		float layoutHeight = portrait ? PortraitLayoutHeight : LandscapeLayoutHeight;
-		return new Rect(
-			layoutRect.x / layoutWidth * size.x,
-			layoutRect.y / layoutHeight * size.y,
-			layoutRect.width / layoutWidth * size.x,
-			layoutRect.height / layoutHeight * size.y);
-	}
-
-	private static float ScaleFontSize(int fontSize, RectTransform root, bool portrait)
-	{
-		Vector2 size = root.sizeDelta;
-		float layoutHeight = portrait ? PortraitLayoutHeight : LandscapeLayoutHeight;
-		return Mathf.Max(8f, fontSize * size.y / layoutHeight);
-	}
-
-	private string ResolveDynamicTextValue(DynamicTextField field)
-	{
-		return field.Source switch
-		{
-			"a10" => FormatServicePrice(ESupportType.Strafe),
-			"a10_double" => FormatServicePrice(ESupportType.DoubleStrafe),
-			"a10_double_pass" => FormatServicePrice(ESupportType.DoubleStrafe),
-			"a10_doublepass" => FormatServicePrice(ESupportType.DoubleStrafe),
-			"double_pass" => FormatServicePrice(ESupportType.DoubleStrafe),
-			"double_strafe" => FormatServicePrice(ESupportType.DoubleStrafe),
-			"extraction" => FormatServicePrice(ESupportType.Extract),
-			"priority_exfil" => FormatServicePrice(ESupportType.PriorityExfil),
-			"uav" => FormatServicePrice(ESupportType.Uav),
-			"focused_sweep" => FormatServicePrice(ESupportType.FocusedSweep),
-			"carried_roubles" => FormatLayoutCurrency(FireSupportPayment.GetEffectiveBalance(_context.SupportType)),
-			"carried_currency" => FormatLayoutCurrency(FireSupportPayment.GetEffectiveBalance(_context.SupportType)),
-			"effective_roubles" => FormatLayoutCurrency(FireSupportPayment.GetEffectiveBalance(_context.SupportType)),
-			"effective_currency" => FormatLayoutCurrency(FireSupportPayment.GetEffectiveBalance(_context.SupportType)),
-			"effective_balance" => FormatLayoutCurrency(FireSupportPayment.GetEffectiveBalance(_context.SupportType)),
-			"duration" => FormatDynamicDuration(field.Format),
-			"coverage_radius" => FormatCoverageRadius(),
-			_ => string.Empty
-		};
-	}
-
-	private string FormatDynamicDuration(string format)
-	{
-		int seconds = UavReconSettings.GetDurationSeconds(GetReconSupportTypeForContext());
-		if (string.Equals(format, "{seconds}s", StringComparison.OrdinalIgnoreCase))
-		{
-			return $"{seconds}s";
-		}
-
-		return FormatDuration(seconds);
-	}
-
-	private string FormatCoverageRadius()
-	{
-		return $"~{Mathf.RoundToInt(UavReconSettings.GetRangeMeters(GetReconSupportTypeForContext()))} m";
-	}
-
-	private static string FormatServicePrice(ESupportType supportType)
-	{
-		return FireSupportServiceAvailability.IsServiceEnabled(supportType)
-			? FormatLayoutCurrency(
-				FireSupportPayment.GetActiveCost(supportType),
-				FireSupportPayment.GetActivePaymentCurrency(supportType))
-			: "LOCKED";
-	}
-
-	private ESupportType GetReconSupportTypeForContext()
-	{
-		return _context.SupportType == ESupportType.FocusedSweep
-			? ESupportType.FocusedSweep
-			: ESupportType.Uav;
 	}
 
 	private string FormatLayoutCurrency(int amount)
@@ -2270,77 +2055,6 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 		return PaymentCurrencyInfo.GetSymbol(currency) +
 		       " " +
 		       Mathf.Max(0, amount).ToString("N0", CultureInfo.InvariantCulture).Replace(',', ' ');
-	}
-
-	private static TextAlignmentOptions ToTmpAlignment(string alignment)
-	{
-		return alignment switch
-		{
-			"MiddleRight" => TextAlignmentOptions.MidlineRight,
-			"MiddleCenter" => TextAlignmentOptions.Midline,
-			"MiddleLeft" => TextAlignmentOptions.MidlineLeft,
-			_ => TextAlignmentOptions.Midline
-		};
-	}
-
-	private static bool TryGetDynamicTextFields(string fileName, out List<DynamicTextField> fields)
-	{
-		Dictionary<string, List<DynamicTextField>> layout = GetDynamicTextLayout();
-		return layout.TryGetValue(fileName, out fields);
-	}
-
-	private static Dictionary<string, List<DynamicTextField>> GetDynamicTextLayout()
-	{
-		if (s_dynamicTextLayout != null)
-		{
-			return s_dynamicTextLayout;
-		}
-
-		s_dynamicTextLayout = new Dictionary<string, List<DynamicTextField>>(StringComparer.OrdinalIgnoreCase);
-		string path = GetPhoneAssetPath(DynamicTextLayoutRelativePath);
-		if (!File.Exists(path))
-		{
-			FireSupportPlugin.LogSource.LogWarning($"TerraGroup phone dynamic text layout missing: {path}");
-			return s_dynamicTextLayout;
-		}
-
-		try
-		{
-			JObject root = JObject.Parse(File.ReadAllText(path));
-			JObject screens = root["screens"] as JObject;
-			if (screens == null)
-			{
-				return s_dynamicTextLayout;
-			}
-
-			foreach (JProperty screen in screens.Properties())
-			{
-				if (screen.Value is not JObject fieldsObject)
-				{
-					continue;
-				}
-
-				List<DynamicTextField> screenFields = new();
-				foreach (JProperty fieldProperty in fieldsObject.Properties())
-				{
-					DynamicTextField field = DynamicTextField.FromJson(fieldProperty.Name, fieldProperty.Value as JObject);
-					if (field != null)
-					{
-						screenFields.Add(field);
-					}
-				}
-
-				s_dynamicTextLayout[screen.Name] = screenFields;
-			}
-
-			TscDiagnostics.LogLcd($"TSC phone dynamic text layout loaded: {path}");
-			return s_dynamicTextLayout;
-		}
-		catch (Exception ex)
-		{
-			FireSupportPlugin.LogSource.LogWarning($"TerraGroup phone dynamic text layout load failed: {path}. {ex}");
-			return s_dynamicTextLayout;
-		}
 	}
 
 	private void SubscribeSettingChanges()
@@ -2379,6 +2093,16 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 		if (PluginSettings.FocusedSweepRequestCostRoubles != null)
 		{
 			PluginSettings.FocusedSweepRequestCostRoubles.SettingChanged += OnDynamicSettingChanged;
+		}
+
+		if (PluginSettings.MortarRequestCostRoubles != null)
+		{
+			PluginSettings.MortarRequestCostRoubles.SettingChanged += OnDynamicSettingChanged;
+		}
+
+		if (PluginSettings.EscortRequestCostRoubles != null)
+		{
+			PluginSettings.EscortRequestCostRoubles.SettingChanged += OnDynamicSettingChanged;
 		}
 
 		if (PluginSettings.UavDurationSeconds != null)
@@ -2450,6 +2174,16 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 			PluginSettings.FocusedSweepRequestCostRoubles.SettingChanged -= OnDynamicSettingChanged;
 		}
 
+		if (PluginSettings.MortarRequestCostRoubles != null)
+		{
+			PluginSettings.MortarRequestCostRoubles.SettingChanged -= OnDynamicSettingChanged;
+		}
+
+		if (PluginSettings.EscortRequestCostRoubles != null)
+		{
+			PluginSettings.EscortRequestCostRoubles.SettingChanged -= OnDynamicSettingChanged;
+		}
+
 		if (PluginSettings.UavDurationSeconds != null)
 		{
 			PluginSettings.UavDurationSeconds.SettingChanged -= OnDynamicSettingChanged;
@@ -2496,73 +2230,6 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 				UavReconSettings.GetDurationSeconds(_context.SupportType),
 				FireSupportPayment.GetActivePaymentCurrency(_context.SupportType)),
 			_currentState);
-	}
-
-	private static Sprite LoadPhoneSprite(string relativePath)
-	{
-		if (string.IsNullOrWhiteSpace(relativePath))
-		{
-			return null;
-		}
-
-		if (s_phoneSprites.TryGetValue(relativePath, out Sprite cachedSprite))
-		{
-			return cachedSprite;
-		}
-
-		string fullPath = GetPhoneAssetPath(relativePath);
-		if (!File.Exists(fullPath))
-		{
-			if (s_missingPhoneSprites.Add(relativePath))
-			{
-				FireSupportPlugin.LogSource.LogWarning($"TerraGroup phone UI asset missing: {fullPath}");
-			}
-
-			s_phoneSprites[relativePath] = null;
-			return null;
-		}
-
-		try
-		{
-			byte[] bytes = File.ReadAllBytes(fullPath);
-			Texture2D texture = new(2, 2, TextureFormat.RGBA32, false)
-			{
-				name = $"TerraGroup Phone UI - {Path.GetFileName(relativePath)}",
-				hideFlags = HideFlags.HideAndDontSave,
-				filterMode = FilterMode.Bilinear,
-				wrapMode = TextureWrapMode.Clamp,
-				anisoLevel = 0
-			};
-
-			if (!texture.LoadImage(bytes, markNonReadable: false))
-			{
-				Destroy(texture);
-				FireSupportPlugin.LogSource.LogWarning($"TerraGroup phone UI asset failed to decode: {fullPath}");
-				s_phoneSprites[relativePath] = null;
-				return null;
-			}
-
-			texture.filterMode = FilterMode.Bilinear;
-			texture.wrapMode = TextureWrapMode.Clamp;
-			texture.anisoLevel = 0;
-			PrepareLcdTexture(texture, PhoneScreenBackground(), relativePath);
-
-			Sprite sprite = Sprite.Create(
-				texture,
-				new Rect(0, 0, texture.width, texture.height),
-				new Vector2(0.5f, 0.5f),
-				100f);
-			sprite.hideFlags = HideFlags.HideAndDontSave;
-			s_phoneSprites[relativePath] = sprite;
-			TscDiagnostics.LogLcd($"TSC phone UI asset loaded: {relativePath} ({texture.width}x{texture.height}), format=RGBA32, mipChain=false, wrap=Clamp, filter=Bilinear, alphaForcedOpaque=true, lcdBackgroundCleanup=true");
-			return sprite;
-		}
-		catch (Exception ex)
-		{
-			FireSupportPlugin.LogSource.LogWarning($"TerraGroup phone UI asset load failed: {fullPath}. {ex}");
-			s_phoneSprites[relativePath] = null;
-			return null;
-		}
 	}
 
 	private static Sprite LoadOverlaySprite(string relativePath)
@@ -2631,82 +2298,6 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 		}
 	}
 
-	private static void PrepareLcdTexture(Texture2D texture, Color background, string relativePath)
-	{
-		try
-		{
-			Color32 background32 = background;
-			Color32[] pixels = texture.GetPixels32();
-			int alphaAdjusted = 0;
-			int backgroundCleaned = 0;
-			float cleanupStrength = Mathf.Clamp01(PluginSettings.PhoneLcdBackgroundCleanupStrength?.Value ?? 0.9f);
-			for (int i = 0; i < pixels.Length; i++)
-			{
-				Color32 pixel = pixels[i];
-				byte alpha = pixel.a;
-				if (alpha == byte.MaxValue)
-				{
-					pixel.a = byte.MaxValue;
-				}
-				else
-				{
-					alphaAdjusted++;
-					if (alpha == 0)
-					{
-						pixel = background32;
-					}
-					else
-					{
-						float a = alpha / 255f;
-						float inverse = 1f - a;
-						pixel = new Color32(
-							(byte)Mathf.RoundToInt(pixel.r * a + background32.r * inverse),
-							(byte)Mathf.RoundToInt(pixel.g * a + background32.g * inverse),
-							(byte)Mathf.RoundToInt(pixel.b * a + background32.b * inverse),
-							byte.MaxValue);
-					}
-				}
-
-				int max = Mathf.Max(pixel.r, Mathf.Max(pixel.g, pixel.b));
-				int min = Mathf.Min(pixel.r, Mathf.Min(pixel.g, pixel.b));
-				float brightness = max / 255f;
-				float saturation = max <= 0 ? 0f : (max - min) / (float)max;
-				bool brightUi = brightness >= 0.48f;
-				bool coloredAccent = saturation >= 0.28f && brightness >= 0.34f;
-				if (!brightUi && !coloredAccent && cleanupStrength > 0.001f)
-				{
-					float luminance = (pixel.r * 0.2126f + pixel.g * 0.7152f + pixel.b * 0.0722f) / 255f;
-					float detail = Mathf.Clamp01(luminance * 0.18f);
-					Color32 lcdPixel = new(
-						(byte)Mathf.RoundToInt(Mathf.Clamp(background32.r + 255f * detail, 0f, 62f)),
-						(byte)Mathf.RoundToInt(Mathf.Clamp(background32.g + 255f * detail, 0f, 68f)),
-						(byte)Mathf.RoundToInt(Mathf.Clamp(background32.b + 255f * detail, 0f, 66f)),
-						byte.MaxValue);
-
-					float strength = brightness < 0.32f ? cleanupStrength : cleanupStrength * 0.72f;
-					pixel = new Color32(
-						(byte)Mathf.RoundToInt(Mathf.Lerp(pixel.r, lcdPixel.r, strength)),
-						(byte)Mathf.RoundToInt(Mathf.Lerp(pixel.g, lcdPixel.g, strength)),
-						(byte)Mathf.RoundToInt(Mathf.Lerp(pixel.b, lcdPixel.b, strength)),
-						byte.MaxValue);
-					backgroundCleaned++;
-				}
-
-				pixel.a = byte.MaxValue;
-				pixels[i] = pixel;
-			}
-
-			texture.SetPixels32(pixels);
-			texture.Apply(updateMipmaps: false, makeNoLongerReadable: false);
-			TscDiagnostics.LogLcd(
-				$"TSC phone UI prepared for opaque LCD: {relativePath} ({texture.width}x{texture.height}), alphaAdjustedPixels={alphaAdjusted}, backgroundCleanedPixels={backgroundCleaned}, cleanupStrength={cleanupStrength:F2}.");
-		}
-		catch (Exception ex)
-		{
-			FireSupportPlugin.LogSource.LogWarning($"TerraGroup phone UI LCD texture preparation failed for '{texture?.name ?? "<null>"}'. {ex}");
-		}
-	}
-
 	private static Color PhoneScreenBackground()
 	{
 		return new Color(0.025f, 0.03f, 0.032f, 1f);
@@ -2749,49 +2340,6 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 		background.raycastTarget = false;
 
 		return rectTransform;
-	}
-
-	private void BuildCommonChrome(RectTransform root, string brand, string subtitle)
-	{
-		AddText(root, brand, 28, FontStyle.Bold, new Color(0.82f, 0.86f, 0.84f), new Rect(40, 28, 245, 34), TextAnchor.MiddleLeft);
-		AddText(root, subtitle, 14, FontStyle.Normal, new Color(0.55f, 0.6f, 0.58f), new Rect(42, 58, 220, 24), TextAnchor.MiddleLeft);
-		AddText(root, DateTime.Now.ToString("HH:mm"), 18, FontStyle.Normal, new Color(0.82f, 0.86f, 0.84f), new Rect(336, 32, 96, 30), TextAnchor.MiddleCenter);
-		AddText(root, "VERIFIED", 15, FontStyle.Bold, Teal(), new Rect(602, 32, 118, 28), TextAnchor.MiddleRight);
-		AddLine(root, new Rect(36, 88, 694, 1), new Color(0.55f, 0.62f, 0.6f, 0.32f));
-	}
-
-	private void AddServiceCard(RectTransform root, ESupportType supportType, Rect rect)
-	{
-		bool selected = supportType == _context.SupportType;
-		Color color = selected
-			? new Color(0.085f, 0.115f, 0.11f, 0.96f)
-			: new Color(0.055f, 0.07f, 0.072f, 0.9f);
-		RectTransform card = AddPanel(root, rect, color);
-		if (selected)
-		{
-			AddLine(card, new Rect(0, 0, rect.width, 2), Teal());
-			AddLine(card, new Rect(0, rect.height - 2, rect.width, 2), Teal());
-		}
-
-		AddText(card, GetCategoryName(supportType), 19, FontStyle.Bold, selected ? Teal() : Color.white, new Rect(0, 20, rect.width, 30), TextAnchor.MiddleCenter);
-		AddText(card, GetServiceTitle(supportType), 18, FontStyle.Bold, Color.white, new Rect(12, 60, rect.width - 24, 30), TextAnchor.MiddleCenter);
-		AddText(card, FireSupportServiceAvailability.IsServiceEnabled(supportType)
-				? FormatCurrency(
-					FireSupportPayment.GetActiveCost(supportType),
-					FireSupportPayment.GetActivePaymentCurrency(supportType))
-				: "LOCKED",
-			18,
-			FontStyle.Bold,
-			FireSupportServiceAvailability.IsServiceEnabled(supportType) ? Amber() : Muted(),
-			new Rect(12, 96, rect.width - 24, 28),
-			TextAnchor.MiddleCenter);
-	}
-
-	private void AddDetailRow(RectTransform parent, string label, string value, float y)
-	{
-		AddLine(parent, new Rect(18, y - 10, parent.sizeDelta.x - 36, 1), new Color(0.45f, 0.53f, 0.5f, 0.18f));
-		AddText(parent, label, 16, FontStyle.Normal, Muted(), new Rect(18, y, 150, 28), TextAnchor.MiddleLeft);
-		AddText(parent, value, 19, FontStyle.Bold, Teal(), new Rect(166, y, parent.sizeDelta.x - 184, 28), TextAnchor.MiddleRight);
 	}
 
 	private RectTransform AddPanel(RectTransform parent, Rect rect, Color color)
@@ -2870,19 +2418,6 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 		image.sprite = WhiteSprite;
 		image.color = color;
 		image.raycastTarget = false;
-	}
-
-	private void BuildScanlineOverlay(RectTransform root)
-	{
-		for (int y = 10; y < 430; y += 12)
-		{
-			AddLine(root, new Rect(0, y, 768, 1), new Color(1f, 1f, 1f, 0.018f));
-		}
-
-		for (int x = 50; x < 738; x += 78)
-		{
-			AddLine(root, new Rect(x, 92, 1, 520), new Color(0.3f, 0.9f, 0.78f, 0.035f));
-		}
 	}
 
 	private void SetScreenState(CanvasGroup activeGroup)
@@ -3020,11 +2555,6 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 		group.blocksRaycasts = false;
 	}
 
-	public void StartConfirmSwipeAnimation()
-	{
-		StartSwipeAnimation();
-	}
-
 	public void StopConfirmSwipeAnimation()
 	{
 		StopSwipeAnimation();
@@ -3032,7 +2562,7 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 
 	public void SetConfirmSwipeAnimationProgress(float progress)
 	{
-		if (_swipeArrowImage == null && _nativeSwipeArrow == null)
+		if (_nativeSwipeArrow == null)
 		{
 			return;
 		}
@@ -3041,79 +2571,14 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 		SetSwipeArrowProgress(progress);
 	}
 
-	private void StartSwipeAnimation()
-	{
-		if (_swipeArrowImage == null && _nativeSwipeArrow == null)
-		{
-			return;
-		}
-
-		StopSwipeAnimation();
-		_swipeAnimationCoroutine = StartCoroutine(AnimateSwipeArrow());
-	}
-
 	private void StopSwipeAnimation()
 	{
-		if (_swipeAnimationCoroutine != null)
-		{
-			StopCoroutine(_swipeAnimationCoroutine);
-			_swipeAnimationCoroutine = null;
-		}
 		if (_nativeSwipeVisual != null) _nativeSwipeVisual.alpha = 0f;
-
-		if (_swipeArrowImage != null)
-		{
-			Color color = _swipeArrowImage.color;
-			color.a = 0f;
-			_swipeArrowImage.color = color;
-		}
-	}
-
-	private IEnumerator AnimateSwipeArrow()
-	{
-		float startedAt = Time.unscaledTime;
-		while ((_swipeArrowImage != null || _nativeSwipeArrow != null) &&
-		       _currentState == TerraGroupPhoneState.ConfirmPaymentPortrait)
-		{
-			float t = Mathf.Clamp01((Time.unscaledTime - startedAt) / SwipeArrowAnimationSeconds);
-			SetSwipeArrowProgress(t);
-			if (t >= 1f)
-			{
-				break;
-			}
-
-			yield return null;
-		}
-
-		if (_swipeArrowImage != null || _nativeSwipeArrow != null)
-		{
-			SetSwipeArrowProgress(1f);
-		}
-
-		_swipeAnimationCoroutine = null;
 	}
 
 	private void SetSwipeArrowProgress(float progress)
 	{
 		SetNativeSwipeProgress(progress);
-		if (_swipeArrowImage == null)
-		{
-			return;
-		}
-
-		progress = Mathf.Clamp01(progress);
-		if (_swipeFrameSprites != null && _swipeFrameSprites.Length > 0)
-		{
-			int index = Mathf.Clamp(
-				Mathf.FloorToInt(progress * _swipeFrameSprites.Length),
-				0,
-				_swipeFrameSprites.Length - 1);
-			_swipeArrowImage.sprite = _swipeFrameSprites[index];
-		}
-
-		Color color = _swipeArrowImage.color;
-		color.a = ComputeSwipeArrowAlpha(progress);
-		_swipeArrowImage.color = color;
 	}
 
 	private static float ComputeSwipeArrowAlpha(float progress)
@@ -3179,109 +2644,6 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 		return dimensions[1] < 0.0001f ? 1.6f : Mathf.Max(1f, dimensions[2] / dimensions[1]);
 	}
 
-	private static string FormatDuration(int seconds)
-	{
-		if (seconds <= 0)
-		{
-			return "UNKNOWN";
-		}
-
-		if (seconds < 60)
-		{
-			return $"{seconds} SEC";
-		}
-
-		int minutes = seconds / 60;
-		int remainingSeconds = seconds % 60;
-		return remainingSeconds == 0
-			? $"{minutes} MIN"
-			: $"{minutes}:{remainingSeconds:D2}";
-	}
-
-	private static string GetTacticalServicesAssetPath(ESupportType supportType)
-	{
-		return supportType switch
-		{
-			ESupportType.Extract => "landscape_1024x512/TG_01_TacticalServices_Extraction_Selected.png",
-			ESupportType.PriorityExfil => "landscape_1024x512/TG_01_TacticalServices_Extraction_Selected.png",
-			ESupportType.Strafe => "landscape_1024x512/TG_01_TacticalServices_Fire_Selected.png",
-			ESupportType.DoubleStrafe => "landscape_1024x512/TG_01_TacticalServices_Fire_Selected.png",
-			ESupportType.Uav => "landscape_1024x512/TG_01_TacticalServices_UAV_Selected.png",
-			ESupportType.FocusedSweep => "landscape_1024x512/TG_01_TacticalServices_UAV_Selected.png",
-			_ => "landscape_1024x512/TG_01_TacticalServices_UAV_Selected.png"
-		};
-	}
-
-	private static string GetCategoryAssetPath(ESupportType supportType)
-	{
-		return supportType switch
-		{
-			ESupportType.Extract => "landscape_1024x512/TG_02_ExtractionCategory_1_Selected.png",
-			ESupportType.PriorityExfil => "landscape_1024x512/TG_02_ExtractionCategory_2_Selected.png",
-			ESupportType.Strafe => "landscape_1024x512/TG_02_FireSupportCategory_1_Selected.png",
-			ESupportType.DoubleStrafe => "landscape_1024x512/TG_02_FireSupportCategory_2_Selected.png",
-			ESupportType.Uav => "landscape_1024x512/TG_02_ReconCategory_1_Selected.png",
-			ESupportType.FocusedSweep => "landscape_1024x512/TG_02_ReconCategory_2_Selected.png",
-			_ => "landscape_1024x512/TG_02_ReconCategory_1_Selected.png"
-		};
-	}
-
-	private static string GetReviewAssetPath(ESupportType supportType)
-	{
-		return supportType switch
-		{
-			ESupportType.Extract => "landscape_1024x512/TG_03_Extraction_Review_Rotate.png",
-			ESupportType.PriorityExfil => "landscape_1024x512/TG_03_PriorityExfil_Review_Rotate.png",
-			ESupportType.Strafe => "landscape_1024x512/TG_03_A10_Review_Rotate.png",
-			ESupportType.DoubleStrafe => "landscape_1024x512/TG_03_DoublePass_Review_Rotate.png",
-			ESupportType.Uav => "landscape_1024x512/TG_03_UAV_Review_Rotate.png",
-			ESupportType.FocusedSweep => "landscape_1024x512/TG_03_FocusedSweep_Review_Rotate.png",
-			_ => "landscape_1024x512/TG_03_UAV_Review_Rotate.png"
-		};
-	}
-
-	private static string GetConfirmSwipeAssetPath(ESupportType supportType)
-	{
-		return supportType switch
-		{
-			ESupportType.Extract => "portrait_512x1024/TG_04_Extraction_ConfirmSwipe.png",
-			ESupportType.PriorityExfil => "portrait_512x1024/TG_04_PriorityExfil_ConfirmSwipe.png",
-			ESupportType.Strafe => "portrait_512x1024/TG_04_A10_ConfirmSwipe.png",
-			ESupportType.DoubleStrafe => "portrait_512x1024/TG_04_DoublePass_ConfirmSwipe.png",
-			ESupportType.Uav => "portrait_512x1024/TG_04_UAV_ConfirmSwipe.png",
-			ESupportType.FocusedSweep => "portrait_512x1024/TG_04_FocusedSweep_ConfirmSwipe.png",
-			_ => "portrait_512x1024/TG_04_UAV_ConfirmSwipe.png"
-		};
-	}
-
-	private static string GetAuthorizedAssetPath(ESupportType supportType)
-	{
-		return supportType switch
-		{
-			ESupportType.Extract => "portrait_512x1024/TG_06_Extraction_Authorized.png",
-			ESupportType.PriorityExfil => "portrait_512x1024/TG_06_PriorityExfil_Authorized.png",
-			ESupportType.Strafe => "portrait_512x1024/TG_06_A10_Authorized.png",
-			ESupportType.DoubleStrafe => "portrait_512x1024/TG_06_DoublePass_Authorized.png",
-			ESupportType.Uav => "portrait_512x1024/TG_06_UAV_Authorized.png",
-			ESupportType.FocusedSweep => "portrait_512x1024/TG_06_FocusedSweep_Authorized.png",
-			_ => "portrait_512x1024/TG_06_UAV_Authorized.png"
-		};
-	}
-
-	private static string GetCategoryName(ESupportType supportType)
-	{
-		return supportType switch
-		{
-			ESupportType.Extract => "UH-60 SERVICES",
-			ESupportType.PriorityExfil => "UH-60 SERVICES",
-			ESupportType.Strafe => "FIRE SUPPORT",
-			ESupportType.DoubleStrafe => "FIRE SUPPORT",
-			ESupportType.Uav => "RECON",
-			ESupportType.FocusedSweep => "RECON",
-			_ => "SERVICES"
-		};
-	}
-
 	private static string GetServiceTitle(ESupportType supportType)
 	{
 		return supportType switch
@@ -3292,6 +2654,9 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 			ESupportType.DoubleStrafe => "A-10 DOUBLE PASS",
 			ESupportType.Uav => "UAV RECON",
 			ESupportType.FocusedSweep => "FOCUSED SWEEP",
+			ESupportType.Mortar => "MORTAR STRIKE",
+			ESupportType.Escort => "COVERED EXTRACTION",
+			ESupportType.Fulton => "FULTON SKYHOOK",
 			_ => "FIRE SUPPORT"
 		};
 	}
@@ -3306,35 +2671,10 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 			ESupportType.DoubleStrafe => "Authorize two autocannon passes. Aim to mark the gun run.",
 			ESupportType.Uav => "Authorize local recon scan from the Uplink.",
 			ESupportType.FocusedSweep => "Authorize narrow fast-refresh recon from the Uplink.",
+			ESupportType.Mortar => "Authorize a mortar strike. Aim to mark the target.",
+			ESupportType.Escort => "Authorize a covered pickup. Aim to mark the LZ.",
+			ESupportType.Fulton => "Balloon line pickup by fixed-wing aircraft at your position. Needs open sky.",
 			_ => "Authorize tactical support."
-		};
-	}
-
-	private string GetServiceDuration()
-	{
-		return _context.SupportType switch
-		{
-			ESupportType.Extract => "PICKUP",
-			ESupportType.PriorityExfil => "CARGO ONLY",
-			ESupportType.Strafe => "ONE PASS",
-			ESupportType.DoubleStrafe => "TWO PASSES",
-			ESupportType.FocusedSweep => FormatDuration(_context.DurationSeconds),
-			ESupportType.Uav => FormatDuration(_context.DurationSeconds),
-			_ => "READY"
-		};
-	}
-
-	private static string GetDeploymentMode(ESupportType supportType)
-	{
-		return supportType switch
-		{
-			ESupportType.Extract => "SPOTTER",
-			ESupportType.PriorityExfil => "SPOTTER",
-			ESupportType.Strafe => "SPOTTER",
-			ESupportType.DoubleStrafe => "SPOTTER",
-			ESupportType.FocusedSweep => "UPLINK",
-			ESupportType.Uav => "UPLINK",
-			_ => "UPLINK"
 		};
 	}
 
@@ -3353,66 +2693,9 @@ public sealed partial class UavPhoneScreenRenderer : MonoBehaviour
 		return PaymentCurrencyInfo.TryParse(currency.ToString(), out _) ? PaymentCurrencyInfo.Format(amount, currency) : "UNAVAILABLE";
 	}
 
-	private static Color Teal()
-	{
-		return new Color(0.32f, 0.86f, 0.78f, 1f);
-	}
-
 	private static Color Amber()
 	{
 		return new Color(0.95f, 0.68f, 0.34f, 1f);
-	}
-
-	private static Color Muted()
-	{
-		return new Color(0.66f, 0.72f, 0.69f, 1f);
-	}
-
-	private sealed class DynamicTextField
-	{
-		public string Name { get; private set; }
-		public Rect Rect { get; private set; }
-		public string Alignment { get; private set; }
-		public int FontSize { get; private set; }
-		public Color Color { get; private set; }
-		public string Format { get; private set; }
-		public string Source { get; private set; }
-
-		public static DynamicTextField FromJson(string name, JObject json)
-		{
-			if (json == null)
-			{
-				return null;
-			}
-
-			JArray rectArray = json["rect_px"] as JArray;
-			if (rectArray == null || rectArray.Count < 4)
-			{
-				return null;
-			}
-
-			float left = rectArray[0].Value<float>();
-			float top = rectArray[1].Value<float>();
-			float right = rectArray[2].Value<float>();
-			float bottom = rectArray[3].Value<float>();
-
-			string colorHex = json.Value<string>("color") ?? "#FFFFFF";
-			if (!ColorUtility.TryParseHtmlString(colorHex, out Color color))
-			{
-				color = Color.white;
-			}
-
-			return new DynamicTextField
-			{
-				Name = name,
-				Rect = new Rect(left, top, Mathf.Max(1f, right - left), Mathf.Max(1f, bottom - top)),
-				Alignment = json.Value<string>("align") ?? "MiddleCenter",
-				FontSize = Mathf.Max(8, json.Value<int?>("font_size") ?? 18),
-				Color = color,
-				Format = json.Value<string>("format") ?? "value",
-				Source = json.Value<string>("source") ?? string.Empty
-			};
-		}
 	}
 
 	private static Sprite WhiteSprite

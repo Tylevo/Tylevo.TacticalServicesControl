@@ -8,24 +8,6 @@ public static class A10AuthorityDiagnostics
 {
 	private static bool s_optionalVisualModsLogged;
 
-	public static void LogRequest(
-		string role,
-		ESupportType supportType,
-		bool visualOnly,
-		bool authoritativeDamage,
-		int passIndex,
-		int seed,
-		Vector3 centerPosition,
-		int shotCount,
-		int segmentCount,
-		bool fireProjectile,
-		bool publishTracerBurst,
-		string extra = "")
-	{
-		FireSupportPlugin.LogSource?.LogInfo(
-			$"TSC A-10 request role={role} support={supportType} visualOnly={visualOnly} authoritativeDamage={authoritativeDamage} pass={passIndex} seed={seed} center={FormatVector(centerPosition)} shots={shotCount} segments={segmentCount} fireProjectile={fireProjectile} publishTracerBurst={publishTracerBurst}{(string.IsNullOrWhiteSpace(extra) ? string.Empty : " " + extra)}");
-	}
-
 	public static void LogExecutorSelected(
 		A10AuthorityRole role,
 		string executor,

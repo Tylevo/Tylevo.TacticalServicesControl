@@ -115,9 +115,8 @@ internal static class PhonePurchaseDeploymentTransitionTests
 	private static void DirectPaymentAndUnknownServicesCannotUsePurchaseAutoDeployment()
 	{
 		AssertEx.True(PhonePurchaseDeploymentTransition.UsesPrepaidAuthorization(PaymentMode.PhoneAuthorizations));
-		AssertEx.True(PhonePurchaseDeploymentTransition.UsesPrepaidAuthorization(PaymentMode.Hybrid));
-		AssertEx.False(PhonePurchaseDeploymentTransition.UsesPrepaidAuthorization(PaymentMode.DirectRadial),
-			"Direct deployment ignores prepaid authorizations and could charge again.");
+		AssertEx.False(PhonePurchaseDeploymentTransition.UsesPrepaidAuthorization((PaymentMode)0),
+			"0 was the retired DirectRadial mode; it must never auto-deploy a purchase.");
 		AssertEx.False(PhonePurchaseDeploymentTransition.UsesPrepaidAuthorization((PaymentMode)999));
 		foreach (ESupportType service in new[] { ESupportType.None, (ESupportType)999 })
 		{

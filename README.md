@@ -9,15 +9,22 @@ for automated checks and remaining in-raid validation.
 
 Call in an A-10 strike, arrange a helicopter extraction or cargo pickup, and locate nearby contacts with UAV reconnaissance. Control your support from the TerraGroup TSC Uplink phone.
 
-**TSC v1.3.13 development candidate Â· SPT 4.1.5 / EFT 0.16.9.5.40743**
+**TSC v2.0.0 release candidate Â· SPT 4.1.5 / EFT 0.16.9.5.40743**
 
-[Candidate notes](docs/release-notes-v1.3.13.md) Â· [Installation guide](docs/dependencies.md) Â· [TSC releases](https://github.com/Tylevo/Tylevo.TacticalServicesControl/releases)
+[Candidate notes](docs/release-notes-v2.0.0.md) Â· [Installation guide](docs/dependencies.md) Â· [TSC releases](https://github.com/Tylevo/Tylevo.TacticalServicesControl/releases)
 
-Install **UnityToolkit 2.0.2** and **WTT CommonLib 3.0.6** separately. **Fika support is included, but multiplayer on the current SPT/Fika versions has not been tested.**
+Install **UnityToolkit 2.0.2** and **WTT CommonLib 3.0.6** separately. For co-op mortar, install Harmony's [Fika Sync add-on](https://sp-mod.com/index.php/addon/170/fika-sync-bring-back-artillery-strikes) alongside [Bring Back Artillery Strikes](https://sp-mod.com/index.php/mod/3182/bring-back-artillery-strikes). See the [Fika guide](docs/fika.md).
 
-## Next version: prices, presets, and payment currencies
+## New in 2.0.0
 
-The unpublished **1.3.13 candidate** adds **Balanced, Casual, Hardcore, Barter,
+- UH-60 hoist pickup with the v2 harness and a clip-on sequence.
+- Adjustable helicopter rotor wash.
+- Wrist Uplink and separate wrist zoom.
+- Mortar support through Harmony's artillery mod.
+
+### Prices, presets, and payment currencies
+
+The dashboard includes **Balanced, Casual, Hardcore, Barter,
 and Classic 1.3.12** presets. Preview changes in the dashboard, apply them to
 your draft, then Save Config. Save named presets as JSON files on the SPT host
 and share your settings through JSON files or complete share codes. The library
@@ -33,8 +40,8 @@ there is no extra charge at the helicopter.
 Select **RUB, USD, EUR, GP coins, or Bitcoin** separately for each service in SIC
 or the dashboard. GP/BTC come from the PMC stash, including eligible items in
 stash containers; cash also comes from the stash. Prices are whole units and
-changing currency does not convert the amount. See the [candidate notes](docs/release-notes-v1.3.13.md)
-and [preset guide](docs/dashboard.md#gameplay-presets-candidate-1313).
+changing currency does not convert the amount. See the [candidate notes](docs/release-notes-v2.0.0.md)
+and [preset guide](docs/dashboard.md#gameplay-presets).
 
 Fresh installs and Reset Defaults use **stash roubles**. The dashboard has a
 dedicated presets page, aligned sharing panels, wider dropdowns, and the
@@ -42,7 +49,7 @@ in-game color theme. Phone payment swipes continue into stowing without the
 temporary pause, with a larger arrow following the hand animation.
 
 **Keep your existing Pilot Questline 1.3.12 add-on for SPT 4.1.5.** Main TSC
-1.3.13 accepts it; this update needs no new add-on download. Quest content
+2.0.0 accepts it. Quest content
 and progression are unchanged.
 
 ## What's new in 1.3.12?
@@ -81,6 +88,7 @@ Phone deployment, camera targeting, A-10 Double Pass, UAV Recon, and Focused Swe
 | UH-60 Cargo Transfer | Send items home without ending your raid. |
 | UAV Recon | Scan for contacts and view them on the phone or HUD. |
 | UAV Focused Sweep | Use the alternate, focused recon service. |
+| Fulton Skyhook (experimental, solo) | A balloon raises a pickup line, an aircraft snatches your PMC off the ground, winches you aboard and extracts you. Call it on the phone or carry the Pilot's Fulton kit; the kit can also send a backpack home (cargo Fulton). Unavailable with Fika. Needs the optional TSC Fulton add-on (`BepInEx/plugins/Tylevo.TacticalServicesControl.Fulton`); without it the card stays locked. See [Fulton Skyhook](docs/fulton-skyhook.md). |
 
 ## Installation
 
@@ -91,7 +99,7 @@ For an existing SPT 4.1.x installation, back up your profiles and TSC's complete
 1. Close the game, launcher, and SPT server.
 2. Install the standalone [**UnityToolkit 2.0.2** package](https://github.com/Tylevo/UnityToolkit-New/releases/tag/v2.0.2), then install [WTT CommonLib 3.0.6](https://github.com/WelcomeToThursday/WTT-CommonLib/releases/tag/v3.0.6), including its client, server, and serialization prepatcher components.
 3. Extract the **full TSC ZIP** into your SPT 4.1.5 root. Merge the `BepInEx` and `SPT_Runtime` folders and replace old mod files when prompted.
-4. If you use quest progression, keep the existing **Pilot Questline 1.3.12 add-on for SPT 4.1.5**, or install it from its existing download. Main TSC 1.3.13 accepts it without an add-on update. It adds server content and uses the same TSC client. Skip it for immediate access through Pilot.
+4. If you use quest progression, keep the existing **Pilot Questline 1.3.12 add-on for SPT 4.1.5**, or install it from its existing download. Main TSC 2.0.0 accepts it without an add-on update. It adds server content and uses the same TSC client. Skip it for immediate access through Pilot.
 5. Start the SPT server, then the launcher and game.
 
 The TSC ZIP does not include UnityToolkit. Its separate 2.0.2 package supplies the plugin, prepatcher, and companion libraries. Keep one Toolkit installation in the standard plugin and patcher folders; no additional compatibility overlay is needed. TSC replaces SamSWAT Fire Support and Arys Reloaded, so don't install those alongside it.

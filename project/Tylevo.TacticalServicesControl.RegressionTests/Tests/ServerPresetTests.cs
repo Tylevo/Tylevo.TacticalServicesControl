@@ -17,7 +17,8 @@ internal static class ServerPresetTests
 		var expected = new Dictionary<string, int>
 		{
 			["A10"] = 150000, ["DoublePass"] = 250000, ["Uav"] = 50000,
-			["FocusedSweep"] = 25000, ["Extraction"] = 125000, ["PriorityExfil"] = 75000
+			["FocusedSweep"] = 25000, ["Extraction"] = 125000, ["PriorityExfil"] = 75000,
+			["Fulton"] = FultonDefaultPrice
 		};
 		foreach (RaidOpsFireSupportServerConfig config in new[] { rig.Service.GetConfigSnapshot(), rig.ReadDisk(), ReadReference(4) })
 		{
@@ -118,6 +119,39 @@ internal static class ServerPresetTests
 		}
 		AssertEx.Equal("StashRoubles", rig.Service.GetConfigSnapshot().PaymentSource);
 		AssertEx.Equal("CarriedRoubles", ReadReference(3).PaymentSource);
+	}
+
+	[RegressionTest]
+	private static void WithoutTheFultonAddonPresetsLeaveOutFultonAndOldOnesStillLoad()
+	{
+		// The test rig's mod folder has no Fulton kit file: the TSC Fulton add-on is not installed.
+		using var rig = new ServerConfigTestRig();
+		AssertEx.False(FireSupportServerConfigService.FultonAddonInstalled, "the rig has no Fulton add-on");
+		string schema = JsonSerializer.Serialize(rig.Service.GetDashboardSchema(), s_json);
+		AssertEx.False(schema.Contains(".Fulton\"", StringComparison.Ordinal), "the dashboard has no Fulton field");
+		AssertEx.True(rig.Service.GetPresets().Presets.All(preset => !preset.Settings.Keys.Any(FireSupportServerConfigService.IsFultonSetting)),
+			"the built-in presets have no Fulton field");
+
+		// A preset saved while the add-on was installed: it loads, its Fulton values are left out,
+		// and its file keeps them for when the add-on comes back.
+		string directory = Path.Combine(Path.GetDirectoryName(rig.ConfigPath)!, "presets");
+		Directory.CreateDirectory(directory);
+		string id = "custom-" + new string('a', 32);
+		string file = Path.Combine(directory, id + ".json");
+		string text = "{\"format\":\"tsc-preset\",\"formatVersion\":1,\"id\":\"" + id + "\",\"name\":\"With Fulton\",\"description\":\"\"," +
+		              "\"settings\":{\"prices.A10\":150000,\"prices.Fulton\":175000,\"enabled.Fulton\":true}}";
+		File.WriteAllText(file, text);
+		FireSupportSavedPresetCollection saved = rig.Service.GetSavedPresets();
+		AssertEx.Null(saved.Warning, "the old preset is not skipped");
+		FireSupportPreset loaded = saved.Presets.Single(preset => preset.Id == id);
+		AssertEx.True(loaded.Settings.ContainsKey("prices.A10"));
+		AssertEx.False(loaded.Settings.Keys.Any(FireSupportServerConfigService.IsFultonSetting), "its Fulton values are left out");
+		AssertEx.Equal(text, File.ReadAllText(file), "the file on disk is unchanged");
+
+		// The page's own preset check leaves Fulton fields out too, instead of refusing the preset.
+		string page = File.ReadAllText(Path.Combine(PilotPolicyTestFixture.RepositoryRoot,
+			"project", "SamSWAT.FireSupport.Server", "CopyToOutput", "web", "presets.mjs"));
+		AssertEx.Contains("if (!descriptors.has(path) && path.endsWith(\".Fulton\")) continue;", page);
 	}
 
 	[RegressionTest]
@@ -240,7 +274,8 @@ internal static class ServerPresetTests
 		{
 			(ESupportType.Strafe, PaymentCurrency.GP, 1), (ESupportType.DoubleStrafe, PaymentCurrency.GP, 2),
 			(ESupportType.Uav, PaymentCurrency.RUB, 10000), (ESupportType.FocusedSweep, PaymentCurrency.GP, 1),
-			(ESupportType.Extract, PaymentCurrency.BTC, 1), (ESupportType.PriorityExfil, PaymentCurrency.GP, 2)
+			(ESupportType.Extract, PaymentCurrency.BTC, 1), (ESupportType.PriorityExfil, PaymentCurrency.GP, 2),
+			(ESupportType.Mortar, PaymentCurrency.GP, 2)
 		})
 		{
 			AssertEx.True(ServicePaymentPolicy.TryResolveCurrency(barter, service, out PaymentCurrency actual));
@@ -263,10 +298,16 @@ internal static class ServerPresetTests
 		return document.Deserialize<RaidOpsFireSupportServerConfig>(s_json)!;
 	}
 
+	private const int FultonDefaultPrice = 175000;
+
 	private static RaidOpsFireSupportServerConfig ReadReference(int schema)
 	{
 		string path = Path.Combine(PilotPolicyTestFixture.RepositoryRoot, "project", "SamSWAT.FireSupport.Server", "ConfigSources", $"tsc-config.schema{schema}.json");
 		RaidOpsFireSupportServerConfig config = JsonSerializer.Deserialize<RaidOpsFireSupportServerConfig>(File.ReadAllText(path), s_json)!;
+		// Released references predate Fulton. The server merges a missing
+		// service from its defaults on load, so mirror that here.
+		config.Prices.TryAdd("Fulton", FultonDefaultPrice);
+		config.Enabled.TryAdd("Fulton", true);
 		foreach (string service in config.Prices.Keys) config.ServiceCurrencies.TryAdd(service, "Inherit");
 		return config;
 	}

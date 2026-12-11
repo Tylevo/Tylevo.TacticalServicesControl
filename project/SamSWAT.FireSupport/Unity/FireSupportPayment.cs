@@ -1,5 +1,6 @@
 using Cysharp.Threading.Tasks;
 using EFT.Communications;
+using SamSWAT.FireSupport.ArysReloaded.Integration;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -34,6 +35,8 @@ public static class FireSupportPayment
 	private static int? _syncedPriorityExfilCost;
 	private static int? _syncedUavCost;
 	private static int? _syncedFocusedSweepCost;
+	private static int? _syncedMortarCost;
+	private static int? _serverFultonCost;
 	private static PaymentMode? _syncedPaymentMode;
 	private static PaymentCurrency? _syncedPaymentCurrency;
 	private static int? _serverStrafeCost;
@@ -42,6 +45,9 @@ public static class FireSupportPayment
 	private static int? _serverPriorityExfilCost;
 	private static int? _serverUavCost;
 	private static int? _serverFocusedSweepCost;
+	private static int? _serverMortarCost;
+	// The covered extraction is solo only, so no Fika host price is synced for it.
+	private static int? _serverEscortCost;
 	private static PaymentMode? _serverPaymentMode;
 	private static PaymentCurrency? _serverPaymentCurrency;
 	private static int? _serverStashCurrencyBalance;
@@ -69,7 +75,8 @@ public static class FireSupportPayment
 		_syncedExtractionCost.HasValue ||
 		_syncedPriorityExfilCost.HasValue ||
 		_syncedUavCost.HasValue ||
-		_syncedFocusedSweepCost.HasValue;
+		_syncedFocusedSweepCost.HasValue ||
+		_syncedMortarCost.HasValue;
 
 	public static bool HasServerConfigCosts =>
 		_serverStrafeCost.HasValue ||
@@ -77,7 +84,10 @@ public static class FireSupportPayment
 		_serverExtractionCost.HasValue ||
 		_serverPriorityExfilCost.HasValue ||
 		_serverUavCost.HasValue ||
-		_serverFocusedSweepCost.HasValue;
+		_serverFocusedSweepCost.HasValue ||
+		_serverMortarCost.HasValue ||
+		_serverEscortCost.HasValue ||
+		_serverFultonCost.HasValue;
 
 	public static int ServerConfigRevision => _serverConfigRevision;
 
@@ -153,7 +163,8 @@ public static class FireSupportPayment
 		int extractionCost,
 		int priorityExfilCost,
 		int uavCost,
-		int focusedSweepCost)
+		int focusedSweepCost,
+		int mortarCost)
 	{
 		_syncedStrafeCost = strafeCost;
 		_syncedDoubleStrafeCost = doubleStrafeCost;
@@ -161,8 +172,9 @@ public static class FireSupportPayment
 		_syncedPriorityExfilCost = priorityExfilCost;
 		_syncedUavCost = uavCost;
 		_syncedFocusedSweepCost = focusedSweepCost;
+		_syncedMortarCost = mortarCost;
 		TscDiagnostics.LogPayment(
-			$"Using host TSC prices: A-10={FormatCurrency(strafeCost)}, A-10 double pass={FormatCurrency(doubleStrafeCost)}, UH-60 extraction={FormatCurrency(extractionCost)}, UH-60 cargo transfer={FormatCurrency(priorityExfilCost)}, UAV={FormatCurrency(uavCost)}, Focused sweep={FormatCurrency(focusedSweepCost)}");
+			$"Using host TSC prices: A-10={FormatCurrency(strafeCost)}, A-10 double pass={FormatCurrency(doubleStrafeCost)}, UH-60 extraction={FormatCurrency(extractionCost)}, UH-60 cargo transfer={FormatCurrency(priorityExfilCost)}, UAV={FormatCurrency(uavCost)}, Focused sweep={FormatCurrency(focusedSweepCost)}, Mortar={FormatCurrency(mortarCost)}");
 	}
 
 	public static void ClearSyncedCosts()
@@ -177,6 +189,7 @@ public static class FireSupportPayment
 		_syncedPriorityExfilCost = null;
 		_syncedUavCost = null;
 		_syncedFocusedSweepCost = null;
+		_syncedMortarCost = null;
 		_syncedPaymentMode = null;
 		_syncedPaymentCurrency = null;
 		s_syncedServiceCurrencies = null;
@@ -186,28 +199,6 @@ public static class FireSupportPayment
 		}
 	}
 
-	public static void SetServerConfigCosts(
-		int strafeCost,
-		int doubleStrafeCost,
-		int extractionCost,
-		int priorityExfilCost,
-		int uavCost,
-		int focusedSweepCost,
-		int revision)
-	{
-		_serverStrafeCost = strafeCost;
-		_serverDoubleStrafeCost = doubleStrafeCost;
-		_serverExtractionCost = extractionCost;
-		_serverPriorityExfilCost = priorityExfilCost;
-		_serverUavCost = uavCost;
-		_serverFocusedSweepCost = focusedSweepCost;
-		_serverConfigRevision = revision;
-		_serverConfigUnavailable = false;
-		_serverConfigUnavailableReason = null;
-		TscDiagnostics.LogPayment(
-			$"Using server URL TSC prices revision={revision}: A-10={FormatCurrency(strafeCost)}, A-10 double pass={FormatCurrency(doubleStrafeCost)}, UH-60 extraction={FormatCurrency(extractionCost)}, UH-60 cargo transfer={FormatCurrency(priorityExfilCost)}, UAV={FormatCurrency(uavCost)}, Focused sweep={FormatCurrency(focusedSweepCost)}");
-	}
-
 	public static void SetServerConfigGlobals(
 		int strafeCost,
 		int doubleStrafeCost,
@@ -215,20 +206,7 @@ public static class FireSupportPayment
 		int priorityExfilCost,
 		int uavCost,
 		int focusedSweepCost,
-		PaymentMode paymentMode,
-		PaymentSource paymentSource,
-		PaymentCurrency paymentCurrency) =>
-		// Compatibility for older interop callers. The source argument is ignored.
-		SetServerConfigGlobals(strafeCost, doubleStrafeCost, extractionCost, priorityExfilCost,
-			uavCost, focusedSweepCost, paymentMode, paymentCurrency);
-
-	public static void SetServerConfigGlobals(
-		int strafeCost,
-		int doubleStrafeCost,
-		int extractionCost,
-		int priorityExfilCost,
-		int uavCost,
-		int focusedSweepCost,
+		int mortarCost,
 		PaymentMode paymentMode,
 		PaymentCurrency paymentCurrency)
 	{
@@ -238,43 +216,21 @@ public static class FireSupportPayment
 		_serverPriorityExfilCost = priorityExfilCost;
 		_serverUavCost = uavCost;
 		_serverFocusedSweepCost = focusedSweepCost;
-		_serverPaymentMode = paymentMode;
+		_serverMortarCost = mortarCost;
+		_serverPaymentMode = NormalizePaymentMode(paymentMode);
 		_serverPaymentCurrency = PaymentCurrencyInfo.Normalize(paymentCurrency);
 		_serverPaymentCurrencyInvalid = false;
 		TscDiagnostics.LogPayment(
-			$"Using server URL TSC globals: mode={paymentMode}, source=StashRoubles, currency={GetActivePaymentCurrency()}, A-10={FormatCurrency(strafeCost)}, A-10 double pass={FormatCurrency(doubleStrafeCost)}, UH-60 extraction={FormatCurrency(extractionCost)}, UH-60 cargo transfer={FormatCurrency(priorityExfilCost)}, UAV={FormatCurrency(uavCost)}, Focused sweep={FormatCurrency(focusedSweepCost)}");
+			$"Using server URL TSC globals: mode={paymentMode}, source=StashRoubles, currency={GetActivePaymentCurrency()}, A-10={FormatCurrency(strafeCost)}, A-10 double pass={FormatCurrency(doubleStrafeCost)}, UH-60 extraction={FormatCurrency(extractionCost)}, UH-60 cargo transfer={FormatCurrency(priorityExfilCost)}, UAV={FormatCurrency(uavCost)}, Focused sweep={FormatCurrency(focusedSweepCost)}, Mortar={FormatCurrency(mortarCost)}");
 	}
 
-	public static void ClearServerConfig()
+	/// <summary>Server URL price for the covered extraction. Null when the server has no Escort key.</summary>
+	public static void SetServerEscortCost(int? escortCost)
 	{
-		bool hadServerSettings = HasServerConfigCosts ||
-		                         _serverPaymentMode.HasValue ||
-		                         _serverPaymentCurrency.HasValue ||
-		                         _serverStashCurrencyBalance.HasValue ||
-		                         _serverConfigUnavailable;
-		_serverStrafeCost = null;
-		_serverDoubleStrafeCost = null;
-		_serverExtractionCost = null;
-		_serverPriorityExfilCost = null;
-		_serverUavCost = null;
-		_serverFocusedSweepCost = null;
-		_serverPaymentMode = null;
-		_serverPaymentCurrency = null;
-		s_serverServiceCurrencies.Clear();
-		_serverStashCurrencyBalance = null;
-		s_stashBalances.Clear();
-		_serverStashBalanceCurrency = null;
-		_serverConfigRevision = 0;
-		_serverConfigUnavailable = false;
-		_serverPaymentCurrencyInvalid = false;
-		_serverConfigUnavailableReason = null;
-		_serverPurchasePersistenceEnabled = false;
-		_serverRefundFailedDispatch = true;
-		_serverSpendCreditsBeforeCash = true;
-		_serverAllowAutoPurchaseOnUse = true;
-		if (hadServerSettings)
+		_serverEscortCost = escortCost;
+		if (escortCost.HasValue)
 		{
-			TscDiagnostics.LogPayment("Cleared server URL TSC prices and payment settings.");
+			TscDiagnostics.LogPayment($"Using server URL TSC price: Covered extraction={FormatCurrency(escortCost.Value)}");
 		}
 	}
 
@@ -289,6 +245,9 @@ public static class FireSupportPayment
 		_serverPriorityExfilCost = null;
 		_serverUavCost = null;
 		_serverFocusedSweepCost = null;
+		_serverMortarCost = null;
+		_serverEscortCost = null;
+		_serverFultonCost = null;
 		_serverPaymentMode = null;
 		_serverPaymentCurrency = null;
 		s_serverServiceCurrencies.Clear();
@@ -318,9 +277,14 @@ public static class FireSupportPayment
 
 	public static void SetSyncedPaymentMode(PaymentMode paymentMode)
 	{
-		_syncedPaymentMode = paymentMode;
-		TscDiagnostics.LogPayment($"Using host TSC payment mode: {paymentMode}");
+		_syncedPaymentMode = NormalizePaymentMode(paymentMode);
+		TscDiagnostics.LogPayment($"Using host TSC payment mode: {_syncedPaymentMode}");
 	}
+
+	// An older host or config can still hold a retired YY radial mode
+	// (DirectRadial or Hybrid). TSC runs those as PhoneAuthorizations.
+	private static PaymentMode NormalizePaymentMode(PaymentMode paymentMode) =>
+		Enum.IsDefined(typeof(PaymentMode), paymentMode) ? paymentMode : PaymentMode.PhoneAuthorizations;
 
 	public static void SetSyncedPaymentSource(PaymentSource paymentSource)
 	{
@@ -332,27 +296,6 @@ public static class FireSupportPayment
 		_syncedPaymentCurrency = PaymentCurrencyInfo.Normalize(paymentCurrency);
 		_serverPaymentCurrencyInvalid = false;
 		TscDiagnostics.LogPayment($"Using host TSC payment currency: {_syncedPaymentCurrency}");
-	}
-
-	public static void SetServerConfigPayment(
-		PaymentMode paymentMode,
-		PaymentSource paymentSource,
-		PaymentCurrency paymentCurrency,
-		int revision,
-		int? stashCurrencyBalance)
-	{
-		_serverPaymentMode = paymentMode;
-		_serverPaymentCurrency = PaymentCurrencyInfo.Normalize(paymentCurrency);
-		_serverConfigRevision = revision;
-		_serverStashCurrencyBalance = stashCurrencyBalance;
-		_serverStashBalanceCurrency = stashCurrencyBalance.HasValue
-			? _serverPaymentCurrency
-			: null;
-		_serverConfigUnavailable = false;
-		_serverPaymentCurrencyInvalid = false;
-		_serverConfigUnavailableReason = null;
-		TscDiagnostics.LogPayment(
-			$"Using server URL TSC payment revision={revision}: mode={paymentMode}, source=StashRoubles, currency={_serverPaymentCurrency}, stashBalance={(stashCurrencyBalance.HasValue ? FormatCurrency(stashCurrencyBalance.Value, _serverPaymentCurrency.Value) : "unknown")}");
 	}
 
 	public static void SetServerProfileState(
@@ -402,20 +345,6 @@ public static class FireSupportPayment
 		NotifySettingsChanged(source);
 	}
 
-	public static void SetServerPurchasePersistence(
-		bool enabled,
-		bool refundFailedDispatch,
-		bool spendCreditsBeforeCash,
-		bool allowAutoPurchaseOnUse,
-		int revision)
-	{
-		_serverPurchasePersistenceEnabled = enabled;
-		_serverRefundFailedDispatch = refundFailedDispatch;
-		_serverSpendCreditsBeforeCash = spendCreditsBeforeCash;
-		_serverAllowAutoPurchaseOnUse = allowAutoPurchaseOnUse;
-		_serverConfigRevision = revision;
-	}
-
 	public static void MarkServerConfigUnavailable(string reason)
 	{
 		_serverConfigUnavailable = true;
@@ -434,17 +363,12 @@ public static class FireSupportPayment
 
 	public static PaymentMode GetConfiguredPaymentMode()
 	{
-		return PluginSettings.PaymentMode.Value;
+		return PaymentMode.PhoneAuthorizations;
 	}
 
 	public static PaymentMode GetActivePaymentMode()
 	{
 		return _syncedPaymentMode ?? _serverPaymentMode ?? GetConfiguredPaymentMode();
-	}
-
-	public static PaymentSource GetConfiguredPaymentSource()
-	{
-		return PaymentSource.StashRoubles;
 	}
 
 	public static PaymentSource GetPaymentSourcePolicy() =>
@@ -503,6 +427,9 @@ public static class FireSupportPayment
 			ESupportType.PriorityExfil => PluginSettings.PriorityExfilRequestCostRoubles.Value,
 			ESupportType.Uav => PluginSettings.UavRequestCostRoubles.Value,
 			ESupportType.FocusedSweep => PluginSettings.FocusedSweepRequestCostRoubles.Value,
+			ESupportType.Mortar => PluginSettings.MortarRequestCostRoubles.Value,
+			ESupportType.Escort => PluginSettings.EscortRequestCostRoubles.Value,
+			ESupportType.Fulton => FultonBridge.ConfiguredCost,
 			_ => 0
 		};
 	}
@@ -510,11 +437,6 @@ public static class FireSupportPayment
 	public static int GetActiveCost(ESupportType supportType)
 	{
 		return GetCost(supportType);
-	}
-
-	public static int GetEffectiveCost(ESupportType supportType)
-	{
-		return GetActiveCost(supportType);
 	}
 
 	public static int GetEffectiveBalance(ESupportType supportType = ESupportType.None)
@@ -569,7 +491,11 @@ public static class FireSupportPayment
 		return canAfford;
 	}
 
-	public static bool CanDeployFromRadial(ESupportType supportType, bool notify = false)
+	/// <summary>
+	/// Deploy gate for the Uplink phone: the service must be on and a phone
+	/// authorization must be held for it.
+	/// </summary>
+	public static bool CanDeploy(ESupportType supportType, bool notify = false)
 	{
 		if (!PaymentCurrencyInfo.TryParse(GetActivePaymentCurrency(supportType).ToString(), out _) ||
 		    !FireSupportServiceAvailability.IsServiceEnabled(supportType))
@@ -582,35 +508,17 @@ public static class FireSupportPayment
 			return false;
 		}
 
-		PaymentMode paymentMode = GetActivePaymentMode();
-		if (paymentMode == PaymentMode.PhoneAuthorizations)
-		{
-			if (FireSupportAuthorizations.HasDeployable(supportType))
-			{
-				return true;
-			}
-
-			if (notify)
-			{
-				NotifyAuthorizationRequired(supportType);
-			}
-
-			return false;
-		}
-
-		if (paymentMode == PaymentMode.Hybrid && FireSupportAuthorizations.HasDeployable(supportType))
+		if (FireSupportAuthorizations.HasDeployable(supportType))
 		{
 			return true;
 		}
-		if (paymentMode == PaymentMode.DirectRadial && !_serverPurchasePersistenceEnabled &&
-		    FireSupportAuthorizations.HasLocalDeployable(supportType))
+
+		if (notify)
 		{
-			// A rejected nonpersistent dispatch refunds its already-paid credit.
-			// The retry must remain available even when that purchase spent the last cash.
-			return true;
+			NotifyAuthorizationRequired(supportType);
 		}
 
-		return CanAfford(supportType, notify);
+		return false;
 	}
 
 	public static UniTask<FireSupportAuthorizationUse> TryPayForDeploymentAsync(ESupportType supportType) =>
@@ -652,9 +560,7 @@ public static class FireSupportPayment
 		if (AuthorizationConsumePolicy.ShouldConsumeBeforeCash(paymentMode, _serverPurchasePersistenceEnabled,
 			    _serverSpendCreditsBeforeCash, consumePurchasedAuthorization, requirePrepaidAuthorization) &&
 		    FireSupportAuthorizations.TryConsumeForDeployment(supportType, out ESupportType consumedType, out bool serverBacked,
-			    out bool refundedBaseRequest, requiredServerBacked: consumePurchasedAuthorization ? purchasedAuthorizationServerBacked :
-				    paymentMode == PaymentMode.DirectRadial && !_serverPurchasePersistenceEnabled && !requirePrepaidAuthorization
-					    ? false : null))
+			    out bool refundedBaseRequest, requiredServerBacked: consumePurchasedAuthorization ? purchasedAuthorizationServerBacked : null))
 		{
 			// Free, legacy carried, and nonpersistent stash credits have no ledger
 			// entry. Retain the existing local-use behavior when persistence is off.
@@ -768,11 +674,6 @@ public static class FireSupportPayment
 			ConsumedAuthorizationType = supportType,
 			RequestId = operationId
 		};
-	}
-
-	public static void RefundConsumedAuthorization(FireSupportAuthorizationUse authorizationUse)
-	{
-		RefundConsumedAuthorizationAsync(authorizationUse).Forget();
 	}
 
 	public static void CommitConsumedAuthorization(FireSupportAuthorizationUse authorizationUse)
@@ -1463,6 +1364,8 @@ public static class FireSupportPayment
 		int priorityExfilBefore = FireSupportAuthorizations.Get(ESupportType.PriorityExfil);
 		int uavBefore = FireSupportAuthorizations.Get(ESupportType.Uav);
 		int focusedSweepBefore = FireSupportAuthorizations.Get(ESupportType.FocusedSweep);
+		int mortarBefore = FireSupportAuthorizations.Get(ESupportType.Mortar);
+		int escortBefore = FireSupportAuthorizations.Get(ESupportType.Escort);
 
 		FireSupportAuthorizations.SetFromServer(response.Authorizations);
 		if (strafeBefore != FireSupportAuthorizations.Get(ESupportType.Strafe) ||
@@ -1470,7 +1373,9 @@ public static class FireSupportPayment
 		    extractionBefore != FireSupportAuthorizations.Get(ESupportType.Extract) ||
 		    priorityExfilBefore != FireSupportAuthorizations.Get(ESupportType.PriorityExfil) ||
 		    uavBefore != FireSupportAuthorizations.Get(ESupportType.Uav) ||
-		    focusedSweepBefore != FireSupportAuthorizations.Get(ESupportType.FocusedSweep))
+		    focusedSweepBefore != FireSupportAuthorizations.Get(ESupportType.FocusedSweep) ||
+		    mortarBefore != FireSupportAuthorizations.Get(ESupportType.Mortar) ||
+		    escortBefore != FireSupportAuthorizations.Get(ESupportType.Escort))
 		{
 			NotifySettingsChanged();
 		}
@@ -1656,6 +1561,9 @@ public static class FireSupportPayment
 			ESupportType.PriorityExfil => "PriorityExfil",
 			ESupportType.Uav => "Uav",
 			ESupportType.FocusedSweep => "FocusedSweep",
+			ESupportType.Mortar => "Mortar",
+			ESupportType.Escort => "Escort",
+			ESupportType.Fulton => "Fulton",
 			_ => supportType.ToString()
 		};
 	}
@@ -1670,6 +1578,10 @@ public static class FireSupportPayment
 			ESupportType.PriorityExfil => _syncedPriorityExfilCost ?? _serverPriorityExfilCost ?? GetConfiguredCost(supportType),
 			ESupportType.Uav => _syncedUavCost ?? _serverUavCost ?? GetConfiguredCost(supportType),
 			ESupportType.FocusedSweep => _syncedFocusedSweepCost ?? _serverFocusedSweepCost ?? GetConfiguredCost(supportType),
+			ESupportType.Mortar => _syncedMortarCost ?? _serverMortarCost ?? GetConfiguredCost(supportType),
+			ESupportType.Escort => _serverEscortCost ?? GetConfiguredCost(supportType),
+			// Single-player only: never host-synced.
+			ESupportType.Fulton => _serverFultonCost ?? GetConfiguredCost(supportType),
 			_ => 0
 		};
 		LogEffectiveCostIfChanged(supportType, cost, GetCostSource(supportType));
@@ -1686,12 +1598,16 @@ public static class FireSupportPayment
 			ESupportType.PriorityExfil when _syncedPriorityExfilCost.HasValue => "FikaHost",
 			ESupportType.Uav when _syncedUavCost.HasValue => "FikaHost",
 			ESupportType.FocusedSweep when _syncedFocusedSweepCost.HasValue => "FikaHost",
+			ESupportType.Mortar when _syncedMortarCost.HasValue => "FikaHost",
 			ESupportType.Strafe when _serverStrafeCost.HasValue => "ServerURL",
 			ESupportType.DoubleStrafe when _serverDoubleStrafeCost.HasValue => "ServerURL",
 			ESupportType.Extract when _serverExtractionCost.HasValue => "ServerURL",
 			ESupportType.PriorityExfil when _serverPriorityExfilCost.HasValue => "ServerURL",
 			ESupportType.Uav when _serverUavCost.HasValue => "ServerURL",
 			ESupportType.FocusedSweep when _serverFocusedSweepCost.HasValue => "ServerURL",
+			ESupportType.Mortar when _serverMortarCost.HasValue => "ServerURL",
+			ESupportType.Escort when _serverEscortCost.HasValue => "ServerURL",
+			ESupportType.Fulton when _serverFultonCost.HasValue => "ServerURL",
 			_ => "LocalF12"
 		};
 	}
@@ -1789,7 +1705,23 @@ public static class FireSupportPayment
 			ESupportType.PriorityExfil => "UH-60 cargo transfer",
 			ESupportType.Uav => "UAV recon",
 			ESupportType.FocusedSweep => "focused sweep",
+			ESupportType.Mortar => "mortar strike",
+			ESupportType.Escort => "covered extraction",
+			ESupportType.Fulton => "Fulton Skyhook",
 			_ => "fire support"
 		};
+	}
+
+	/// <summary>
+	/// Server-config Fulton price. Kept separate from the shared six-service
+	/// setters so released Fika interop signatures stay unchanged.
+	/// </summary>
+	public static void SetServerConfigFultonCost(int? cost)
+	{
+		_serverFultonCost = cost;
+		if (cost.HasValue)
+		{
+			TscDiagnostics.LogPayment($"Using server URL TSC price: Fulton Skyhook={FormatCurrency(cost.Value)}");
+		}
 	}
 }

@@ -267,6 +267,22 @@ internal static class ServerConfigEditingTests
 	}
 
 	[RegressionTest]
+	private static void RetiredRadialPaymentModesReloadAsPhoneAuthorizations()
+	{
+		// "0" and "2" are the stored numbers of the retired DirectRadial and Hybrid modes.
+		foreach (string mode in new[] { "DirectRadial", "Hybrid", "directradial", "0", "2", "Cash" })
+		{
+			using var rig = new ServerConfigTestRig();
+			RaidOpsFireSupportServerConfig saved = rig.ReadDisk();
+			saved.PaymentMode = mode;
+			rig.WriteDisk(saved);
+			AssertEx.True(rig.Service.TryReloadConfig(out RaidOpsFireSupportServerConfig reloaded, out string error), error);
+			AssertEx.Equal("PhoneAuthorizations", reloaded.PaymentMode, mode);
+			AssertEx.Equal("PhoneAuthorizations", rig.ReadDisk().PaymentMode, mode);
+		}
+	}
+
+	[RegressionTest]
 	private static void InvalidUpdateDoesNotChangeRuntimeOrDisk()
 	{
 		using var rig = new ServerConfigTestRig();

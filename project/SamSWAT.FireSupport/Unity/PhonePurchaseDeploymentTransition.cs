@@ -82,12 +82,13 @@ public sealed class PhonePurchaseDeploymentTransition
 
 	public static bool UsesPrepaidAuthorization(PaymentMode paymentMode)
 	{
-		return paymentMode is PaymentMode.PhoneAuthorizations or PaymentMode.Hybrid;
+		return paymentMode == PaymentMode.PhoneAuthorizations;
 	}
 
 	private static bool IsSupported(ESupportType supportType)
 	{
 		return supportType is ESupportType.Strafe or ESupportType.DoubleStrafe or
-			ESupportType.Extract or ESupportType.PriorityExfil or ESupportType.Uav or ESupportType.FocusedSweep;
+			ESupportType.Extract or ESupportType.PriorityExfil or ESupportType.Uav or ESupportType.FocusedSweep or
+			ESupportType.Mortar or ESupportType.Escort or ESupportType.Fulton;
 	}
 }

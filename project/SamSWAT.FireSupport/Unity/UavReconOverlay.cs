@@ -741,16 +741,6 @@ public sealed class UavReconOverlay : UpdatableComponentBase
 		return image;
 	}
 
-	private static void CreateLine(string name, Transform parent, Vector2 size, Vector2 position)
-	{
-		Image line = CreateImage(name, parent, null, new Color(0.36f, 0.9f, 0.78f, 0.3f));
-		line.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
-		line.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-		line.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-		line.rectTransform.anchoredPosition = position;
-		line.rectTransform.sizeDelta = size;
-	}
-
 	private static Text CreateText(string name, Transform parent)
 	{
 		var rect = CreateRect(name, parent);
@@ -1034,35 +1024,6 @@ public sealed class UavReconOverlay : UpdatableComponentBase
 		return Mathf.Max(1f, _activeRangeMeters > 0f
 			? _activeRangeMeters
 			: UavReconSettings.GetRangeMeters(ESupportType.Uav));
-	}
-
-	private static Sprite CreateCircleSprite(int size, Color fillColor, Color ringColor, float ringWidth)
-	{
-		var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-		var pixels = new Color32[size * size];
-		float center = (size - 1) * 0.5f;
-		float radius = center;
-		float innerRadius = Mathf.Max(0f, radius - ringWidth);
-
-		for (var y = 0; y < size; y++)
-		{
-			for (var x = 0; x < size; x++)
-			{
-				float distance = Vector2.Distance(new Vector2(x, y), new Vector2(center, center));
-				Color color = Color.clear;
-
-				if (distance <= radius)
-				{
-					color = distance >= innerRadius ? ringColor : fillColor;
-				}
-
-				pixels[y * size + x] = color;
-			}
-		}
-
-		texture.SetPixels32(pixels);
-		texture.Apply();
-		return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
 	}
 
 	private static Sprite GetSolidSprite()

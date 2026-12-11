@@ -40,13 +40,20 @@ public sealed partial class MainMenuPurchaseController : MonoBehaviour
 	[
 		new(ESupportType.Strafe, "A10", "A-10 STRAFE"),
 		new(ESupportType.DoubleStrafe, "DoublePass", "A-10 DOUBLE PASS"),
+		new(ESupportType.Mortar, "Mortar", "MORTAR STRIKE"),
 		new(ESupportType.Extract, "Extraction", "UH-60 EXTRACTION"),
 		// PriorityExfil remains the persisted service key so released
 		// authorizations carry forward one-for-one as Cargo Transfer credits.
 		new(ESupportType.PriorityExfil, "PriorityExfil", "UH-60 CARGO TRANSFER"),
+		new(ESupportType.Escort, "Escort", "COVERED EXTRACTION"),
+		new(ESupportType.Fulton, "Fulton", "FULTON SKYHOOK"),
 		new(ESupportType.Uav, "Uav", "UAV RECON"),
 		new(ESupportType.FocusedSweep, "FocusedSweep", "UAV FOCUSED SWEEP")
 	];
+
+	// The store rows: the Fulton row only with the TSC Fulton add-on.
+	private static ServiceDescriptor[] VisibleServices() =>
+		Array.FindAll(s_services, service => service.Type != ESupportType.Fulton || Integration.FultonBridge.IsInstalled);
 
 	private static MainMenuPurchaseController s_instance;
 	private static string s_boundSessionKey;
@@ -970,6 +977,15 @@ public sealed partial class MainMenuPurchaseController : MonoBehaviour
 		}
 		foreach (ServiceDescriptor service in s_services)
 		{
+			// A TSC server from before the Mortar or Escort service has no keys for it.
+			// The store still opens; that row then shows as unavailable.
+			if (service.Type is ESupportType.Mortar or ESupportType.Escort &&
+			    snapshot.Prices?.ContainsKey(service.ConfigKey) != true &&
+			    snapshot.Enabled?.ContainsKey(service.ConfigKey) != true)
+			{
+				continue;
+			}
+
 			if (!ServicePaymentPolicy.TryResolveCurrency(snapshot, service.Type, out PaymentCurrency serviceCurrency) ||
 			    !FireSupportServerConfigClient.GetSnapshotStashBalance(snapshot, serviceCurrency).HasValue)
 			{

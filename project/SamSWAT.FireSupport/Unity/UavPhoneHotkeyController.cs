@@ -704,6 +704,15 @@ public sealed class UavPhoneHotkeyController : UpdatableComponentBase
 			return false;
 		}
 
+		// A Fulton pickup owns the hands from the aircraft's approach until release, and so does
+		// the Fulton pose lab (development). The TSC Fulton add-on says when, and what to show.
+		if (FultonBridge.TryGetUplinkLock(out string fultonLog, out string fultonMessage))
+		{
+			TscDiagnostics.LogPhone(fultonLog);
+			NotificationManager.DisplayWarningNotification(fultonMessage, ENotificationDurationType.Default);
+			return false;
+		}
+
 		// HandsController may already point at the phone before EFT completes the
 		// SpawnController callback. Cancelling in that gap can strand the hand
 		// swap, so every manual phone action waits for the transaction to finish.
@@ -778,18 +787,6 @@ public sealed class UavPhoneHotkeyController : UpdatableComponentBase
 		if (UavDeviceActivationController.IsActive)
 		{
 			TscDiagnostics.LogPhone("TSC Uplink ignored: internal UAV activation animation is active.");
-			return false;
-		}
-
-		PaymentMode paymentMode = FireSupportPayment.GetActivePaymentMode();
-		TscDiagnostics.LogPhone($"TSC Uplink active payment mode: {paymentMode}.");
-		if (launchMode != UavPhoneLaunchMode.UavRadarMonitor &&
-		    launchMode != UavPhoneLaunchMode.DangerCloseIncomingCall &&
-		    paymentMode == PaymentMode.DirectRadial)
-		{
-			NotificationManager.DisplayWarningNotification(
-				"Set payment mode to PhoneAuthorizations or Hybrid.",
-				ENotificationDurationType.Long);
 			return false;
 		}
 

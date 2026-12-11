@@ -84,6 +84,19 @@ public static class FireSupportRuntime
 		string supportRequestId = "",
 		A10RuntimeRequestContext a10RequestContext = null)
 	{
+		if (supportType == ESupportType.Mortar)
+		{
+			// The mortar has no TSC prefab. A Fika client gets the shells from the
+			// host's artillery, so a visual-only copy does nothing here. A cancelled
+			// request returns false, as the prefab path below does.
+			if (cancellationToken.IsCancellationRequested)
+			{
+				return false;
+			}
+
+			return visualOnly || Integration.MortarBridge.TryCallStrike(position, out _);
+		}
+
 		FireSupportBehaviour leasedBehaviour = null;
 		bool requestStarted = false;
 		try
@@ -140,13 +153,15 @@ public static class FireSupportRuntime
 
 	private static ESupportType GetPooledSupportType(ESupportType supportType)
 	{
-		// Cargo reuses the released UH-60 prefab stored under the Extract asset
-		// key. This maps assets only; the leased behavior creates a distinct
-		// cargo or extraction service point from the requested support type.
+		// Cargo and covered extraction reuse the released UH-60 prefab stored
+		// under the Extract asset key. This maps assets only; the leased behavior
+		// creates a distinct cargo or extraction service point from the requested
+		// support type, and keeps that type for the optional HH-60 add-on.
 		return supportType switch
 		{
 			ESupportType.DoubleStrafe => ESupportType.Strafe,
 			ESupportType.PriorityExfil => ESupportType.Extract,
+			ESupportType.Escort => ESupportType.Extract,
 			_ => supportType
 		};
 	}

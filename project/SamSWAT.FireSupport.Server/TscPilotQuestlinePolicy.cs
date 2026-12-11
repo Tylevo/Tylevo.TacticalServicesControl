@@ -90,6 +90,8 @@ public sealed class TscPilotQuestlinePolicy
 
 	private static bool IsCompatibleAddonVersion(string? addonVersion, string modVersion, string targetSptVersion) =>
 		addonVersion == modVersion ||
+		(modVersion == "2.0.0" && targetSptVersion == BackwardCompatibleSptVersion &&
+		 addonVersion is PreviousCompatibleAddonVersion or BackwardCompatibleMainVersion) ||
 		// These releases have identical quest, dialogue, and assort data. Keep this exception
 		// explicit: a future main/add-on release needs its own compatibility review.
 		(modVersion == BackwardCompatibleMainVersion &&

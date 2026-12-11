@@ -6,13 +6,15 @@ using SPTarkov.Server.Core.Models.Spt.Tables;
 namespace SamSWAT.FireSupport.ArysReloaded;
 
 /// <summary>
-/// Allows the Uplink in pocket special slots without replacing another mod's
-/// layout or moving items in player profiles.
+/// Allows the TSC devices (the hand-held Uplink and the TSC Wrist Uplink) in
+/// pocket special slots without replacing another mod's layout or moving items
+/// in player profiles. The client allows only one of them there at a time.
 /// </summary>
 [Injectable(InjectionType.Singleton)]
 public sealed class TscUplinkSpecialSlotService(TemplateTable templateTable)
 {
 	public const string UplinkTemplateId = "66f51f3a0000000000000a01";
+	public const string WristUplinkTemplateId = "66f51f3a0000000000000a06";
 	public const string StandardPocketsTemplateId = "627a4e6b255f7527fb05a0f6";
 	public const string UnheardPocketsTemplateId = "65e080be269cbd5c5005e529";
 	public const string PocketsParentId = "557596e64bdc2dc2118b4571";
@@ -21,10 +23,11 @@ public sealed class TscUplinkSpecialSlotService(TemplateTable templateTable)
 	private const string SlotPrototypeId = "55d721144bdc2d89028b456f";
 	private const string StandardSlotId = "66f51f3a0000000000000a04";
 	private const string UnheardSlotId = "66f51f3a0000000000000a05";
+	private static readonly string[] DeviceTemplateIds = [UplinkTemplateId, WristUplinkTemplateId];
 
 	/// <summary>
 	/// Runs after item registration and again after other mods have configured
-	/// pockets. Only the Uplink is added to existing special-slot allowlists.
+	/// pockets. Only the TSC devices are added to existing special-slot allowlists.
 	/// </summary>
 	public void ConfigurePocketTemplates()
 	{
@@ -76,7 +79,14 @@ public sealed class TscUplinkSpecialSlotService(TemplateTable templateTable)
 		foreach (SlotFilter filter in slot.Properties?.Filters ?? [])
 		{
 			filter.Filter ??= [];
-			filter.Filter.Add(new MongoId(UplinkTemplateId));
+			foreach (string templateId in DeviceTemplateIds)
+			{
+				var device = new MongoId(templateId);
+				if (!filter.Filter.Contains(device))
+				{
+					filter.Filter.Add(device);
+				}
+			}
 		}
 	}
 
@@ -112,7 +122,7 @@ public sealed class TscUplinkSpecialSlotService(TemplateTable templateTable)
 			MergeSlotWithChildren = false,
 			Properties = new SlotProperties
 			{
-				Filters = [new SlotFilter { Filter = [new MongoId(UplinkTemplateId)], Locked = false }]
+				Filters = [new SlotFilter { Filter = [new MongoId(UplinkTemplateId), new MongoId(WristUplinkTemplateId)], Locked = false }]
 			}
 		});
 	}

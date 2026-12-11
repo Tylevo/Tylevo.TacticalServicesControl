@@ -166,7 +166,7 @@ internal static class ServerConfigMigrationTests
 		{
 			ConfigSchemaVersion = 2,
 			Revision = 27,
-			PaymentMode = "Hybrid",
+			PaymentMode = "PhoneAuthorizations",
 			PaymentSource = "PreferStashThenCarried",
 			PaymentCurrency = "USD",
 			RequestCooldownSeconds = 17,
@@ -230,7 +230,7 @@ internal static class ServerConfigMigrationTests
 		AssertEx.Equal(2, sourceSchemaVersion);
 		AssertEx.Equal(4, config.ConfigSchemaVersion);
 		AssertEx.Equal(27, config.Revision);
-		AssertEx.Equal("Hybrid", config.PaymentMode);
+		AssertEx.Equal("PhoneAuthorizations", config.PaymentMode);
 		AssertEx.Equal("StashRoubles", config.PaymentSource);
 		AssertEx.Equal("RUB", config.PaymentCurrency);
 		AssertEx.Equal(17, config.RequestCooldownSeconds);
@@ -298,7 +298,10 @@ internal static class ServerConfigMigrationTests
 			AssertEx.Equal(currency, config.PaymentCurrency);
 			AssertEx.Equal(47, config.Prices["A10"]);
 			AssertEx.Equal(9, config.Prices["Uav"]);
-			AssertEx.Equal(6, config.ServiceCurrencies.Count);
+			// A10, DoublePass, Uav, FocusedSweep, Extraction, PriorityExfil, Mortar, Escort, Fulton.
+			AssertEx.Equal(9, config.ServiceCurrencies.Count);
+			AssertEx.Equal("Inherit", config.ServiceCurrencies["Mortar"]);
+			AssertEx.Equal("Inherit", config.ServiceCurrencies["Escort"]);
 			AssertEx.True(config.ServiceCurrencies.Values.All(value => value == "Inherit"));
 			config.ServiceCurrencies["A10"] = "GP";
 			AssertEx.Equal(4, FireSupportServerConfigMigration.NormalizePersistedFields(config, CreateMigrationDefaults()));

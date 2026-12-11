@@ -71,7 +71,7 @@ internal static class FireSupportServerConfigMigration
 			config.ConfigSchemaVersion = CurrentConfigSchemaVersion;
 		}
 		config.ServiceCurrencies ??= new Dictionary<string, string>();
-		foreach (string service in new[] { "A10", "DoublePass", "Uav", "FocusedSweep", "Extraction", "PriorityExfil" })
+		foreach (string service in new[] { "A10", "DoublePass", "Uav", "FocusedSweep", "Extraction", "PriorityExfil", "Mortar", "Escort", "Fulton" })
 			if (!config.ServiceCurrencies.Keys.Any(key => string.Equals(key, service, StringComparison.OrdinalIgnoreCase)))
 				config.ServiceCurrencies.Add(service, "Inherit");
 

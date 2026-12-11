@@ -4,6 +4,7 @@ using Cysharp.Threading.Tasks;
 using EFT;
 using Newtonsoft.Json;
 using SPT.Common.Http;
+using SamSWAT.FireSupport.ArysReloaded.Integration;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -40,7 +41,6 @@ public static class FireSupportServerConfigClient
 		s_initialized = true;
 		SubscribeSetting(PluginSettings.UseServerConfigUrl);
 		SubscribeSetting(PluginSettings.ServerConfigUrl);
-		SubscribeSetting(PluginSettings.ServerConfigAuthToken);
 		SubscribeSetting(PluginSettings.RequireServerConfigInFika);
 		SubscribeSetting(PluginSettings.ServerConfigRefreshSeconds);
 		// No poll here: config is only consumed in raid, so polling only runs
@@ -375,18 +375,6 @@ public static class FireSupportServerConfigClient
 	{
 		return SendUh60TransferFeeActionAsync(
 			"Refund",
-			profileId,
-			transactionId,
-			amountRoubles);
-	}
-
-	internal static UniTask<FireSupportUh60TransferFeeResponse> GetUh60TransferFeeStatusAsync(
-		string profileId,
-		string transactionId,
-		int amountRoubles)
-	{
-		return SendUh60TransferFeeActionAsync(
-			"Status",
 			profileId,
 			transactionId,
 			amountRoubles);
@@ -848,7 +836,6 @@ public static class FireSupportServerConfigClient
 				TscDiagnostics.LogPayment(
 					"TSC inferred authenticated player state from a legacy snapshot stash balance.");
 			}
-
 		}
 		else
 		{
@@ -922,13 +909,22 @@ public static class FireSupportServerConfigClient
 			GetPrice(snapshot, "PriorityExfil", ESupportType.PriorityExfil),
 			GetPrice(snapshot, "Uav", ESupportType.Uav),
 			GetPrice(snapshot, "FocusedSweep", ESupportType.FocusedSweep),
+			GetPrice(snapshot, "Mortar", ESupportType.Mortar),
 			ParseEnum(snapshot.PaymentMode, FireSupportPayment.GetConfiguredPaymentMode()),
 			GetSnapshotCurrency(snapshot));
 		FireSupportServiceAvailability.SetServerConfigAvailability(
 			GetEnabled(snapshot, "PriorityExfil", FireSupportServiceAvailability.GetConfiguredPriorityExfilEnabled()),
 			GetEnabled(snapshot, "DoublePass", FireSupportServiceAvailability.GetConfiguredDoublePassEnabled()),
 			GetEnabled(snapshot, "FocusedSweep", FireSupportServiceAvailability.GetConfiguredFocusedSweepEnabled()),
+			GetEnabled(snapshot, "Mortar", FireSupportServiceAvailability.GetConfiguredMortarEnabled()),
 			revision);
+		// The covered extraction is solo only and has its own setters, so the shared price
+		// and availability calls and the Fika packet stay unchanged.
+		FireSupportPayment.SetServerEscortCost(
+			snapshot.Prices != null && snapshot.Prices.TryGetValue("Escort", out int escortPrice) ? escortPrice : null);
+		FireSupportServiceAvailability.SetServerEscortAvailability(
+			snapshot.Enabled != null && snapshot.Enabled.TryGetValue("Escort", out bool escortEnabled) ? escortEnabled : null);
+		ApplyFultonServerSettings(snapshot);
 		FireSupportTuningSettings.SetServerConfigTuning(
 			(snapshot.DoublePass ?? new RaidOpsFireSupportServerConfig.A10Settings()).SecondPassDelaySeconds,
 			(snapshot.Extraction ?? new RaidOpsFireSupportServerConfig.ExtractionSettings()).DispatchDelaySeconds,
@@ -941,6 +937,24 @@ public static class FireSupportServerConfigClient
 			snapshot.RequestCooldownSeconds,
 			revision);
 		FireSupportServerConfigClient.ApplyUavSettings(snapshot, revision);
+	}
+
+	/// <summary>
+	/// A server that does not price Fulton predates the service and cannot
+	/// authorize it, so Fulton is disabled instead of falling back to a local
+	/// price the server would never honour.
+	/// </summary>
+	private static void ApplyFultonServerSettings(RaidOpsFireSupportServerConfig snapshot)
+	{
+		const string key = "Fulton";
+		bool priced = snapshot.Prices != null && snapshot.Prices.TryGetValue(key, out _);
+		FireSupportPayment.SetServerConfigFultonCost(priced ? snapshot.Prices[key] : null);
+		FireSupportServiceAvailability.SetServerConfigFultonAvailability(
+			priced && GetEnabled(snapshot, key, FultonBridge.ConfiguredEnabled));
+		if (!priced)
+		{
+			TscDiagnostics.LogDashboard("TSC server config has no Fulton price; Fulton disabled for this server.");
+		}
 	}
 
 	private static void ApplyUavSettings(RaidOpsFireSupportServerConfig snapshot, int revision)
@@ -1090,7 +1104,10 @@ public static class FireSupportServerConfigClient
 	private static TEnum ParseEnum<TEnum>(string value, TEnum fallback)
 		where TEnum : struct
 	{
-		return Enum.TryParse(value, ignoreCase: true, out TEnum parsed)
+		// Unknown names and numbers (for example the retired DirectRadial and
+		// Hybrid payment modes) use the fallback.
+		return Enum.TryParse(value, ignoreCase: true, out TEnum parsed) &&
+		       Enum.IsDefined(typeof(TEnum), parsed)
 			? parsed
 			: fallback;
 	}
@@ -1262,5 +1279,4 @@ public static class FireSupportServerConfigClient
 		public int AcceptedItemCount { get; set; }
 		public string Reason { get; set; } = string.Empty;
 	}
-
 }

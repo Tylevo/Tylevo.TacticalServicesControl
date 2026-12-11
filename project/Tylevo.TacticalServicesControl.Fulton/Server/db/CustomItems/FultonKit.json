@@ -1,0 +1,41 @@
+{
+  "66f51f3a0000000000000a10": {
+    "itemTplToClone": "5d03794386f77420415576f5",
+    "parentId": "590c745b86f7743cc433c5f2",
+    "handbookParentId": "5b47574386f77428ca22b345",
+    "overrideProperties": {
+      "ExaminedByDefault": true,
+      "CanSellOnRagfair": false,
+      "CanRequireOnRagfair": false,
+      "Weight": 9.5,
+      "Width": 4,
+      "Height": 2,
+      "StackMaxSize": 1,
+      "BackgroundColor": "orange",
+      "RarityPvE": "Rare",
+      "DiscardLimit": -1,
+      "ItemSound": "generic"
+    },
+    "locales": {
+      "en": {
+        "name": "Fulton STARS surface-to-air recovery kit",
+        "shortName": "Fulton",
+        "description": "Air-droppable recovery kit: a canvas drop bag with a helium bottle, a folded lift balloon, a reel of lift line and a riser harness. Drop it on open ground next to you, look at it and deploy it, then brace: the balloon raises the line and a transport aircraft snatches you off the ground and flies you out of the area. Single use: the kit stays behind once the aircraft has you, but if the pickup is called off before that it is packed up again. Needs open sky and a clear approach for the aircraft. Unavailable in multiplayer raids."
+      }
+    },
+    "addtoItemBlacklist": false,
+    "addtoSpecialSlots": false,
+    "addtoModSlots": false,
+    "modSlot": [],
+    "fleaPriceRoubles": 175000,
+    "handbookPriceRoubles": 175000,
+    "addtoBots": false,
+    "addtoStaticLootContainers": false,
+    "staticLootContainers": [],
+    "addLooseLoot": false,
+    "addLooseLootProbability": 0,
+    "addtoHallOfFame": false,
+    "hallOfFameSlots": [],
+    "addtoStatuetteSlots": false
+  }
+}

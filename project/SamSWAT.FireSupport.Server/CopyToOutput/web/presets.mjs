@@ -5,6 +5,8 @@ const MAX_JSON_BYTES = 32 * 1024;
 const MAX_CODE_LENGTH = 48 * 1024;
 const CURRENCIES = Object.freeze(["RUB", "USD", "EUR", "GP", "BTC"]);
 const LEGACY_SOURCES = Object.freeze(["CarriedRoubles", "StashRoubles", "PreferCarriedThenStash", "PreferStashThenCarried"]);
+// Payment modes of the retired YY radial menu. Old presets import them as phone payments.
+const RETIRED_PAYMENT_MODES = Object.freeze(["DirectRadial", "Hybrid"]);
 const FORBIDDEN_KEYS = new Set(["__proto__", "prototype", "constructor"]);
 const SCOPES = new Set(["all", "pricing", "recon", "extraction", "fire"]);
 const own = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
@@ -19,7 +21,7 @@ function field(path, type, scopes, { min, max, integer = false, options } = {}) 
 	policies[path] = Object.freeze({ path, type, scopes: Object.freeze(scopes), min, max, integer,
 		options: options ? Object.freeze([...options]) : undefined });
 }
-field("paymentMode", "select", [], { options: ["PhoneAuthorizations", "DirectRadial", "Hybrid"] });
+field("paymentMode", "select", [], { options: ["PhoneAuthorizations"] });
 field("paymentCurrency", "select", ["pricing"], { options: CURRENCIES });
 field("requestCooldownSeconds", "number", [], { min: 0, max: 1800, integer: true });
 field("purchasePersistence.enabled", "toggle", []);
@@ -27,8 +29,8 @@ field("purchasePersistence.maxStoredAuthorizationsPerService", "number", [], { m
 field("purchasePersistence.pendingUseTimeoutSeconds", "number", [], { min: 155, max: 1800, integer: true });
 field("purchasePersistence.spendCreditsBeforeCash", "toggle", []);
 field("purchasePersistence.allowAutoPurchaseOnUse", "toggle", []);
-for (const [service, scope] of [["A10", "fire"], ["DoublePass", "fire"], ["Uav", "recon"],
-	["FocusedSweep", "recon"], ["Extraction", "extraction"], ["PriorityExfil", "extraction"]]) {
+for (const [service, scope] of [["A10", "fire"], ["DoublePass", "fire"], ["Mortar", "fire"], ["Escort", "extraction"], ["Uav", "recon"],
+	["FocusedSweep", "recon"], ["Extraction", "extraction"], ["PriorityExfil", "extraction"], ["Fulton", "extraction"]]) {
 	field(`prices.${service}`, "number", ["pricing", scope], { min: 0, max: 10000000, integer: true });
 	field(`serviceCurrencies.${service}`, "select", ["pricing", scope], { options: ["Inherit", ...CURRENCIES] });
 	field(`enabled.${service}`, "toggle", [scope]);
@@ -190,8 +192,11 @@ function sanitize(value, fields) {
 			if (!LEGACY_SOURCES.includes(setting)) fail("paymentSource has an unsupported option.");
 			continue;
 		}
+		// A preset made with the TSC Fulton add-on, used without it: its Fulton values are left out.
+		if (!descriptors.has(path) && path.endsWith(".Fulton")) continue;
 		if (!descriptors.has(path) || !own(policies, path)) fail(`unknown or unavailable setting ${path}.`);
-		preset.settings[path] = validateValue(path, setting, descriptors.get(path));
+		const current = path === "paymentMode" && RETIRED_PAYMENT_MODES.includes(setting) ? "PhoneAuthorizations" : setting;
+		preset.settings[path] = validateValue(path, current, descriptors.get(path));
 	}
 	if (Object.keys(preset.settings).length === 0) fail("at least one supported setting is required.");
 	checkExtractionWindow(preset.settings);

@@ -23,6 +23,9 @@ public sealed class A10Behaviour : FireSupportBehaviour
 
 	private GameObject _flareCountermeasureInstance;
 
+	/// <summary>The bundle's infrared-countermeasure effect (the Fulton pickup aircraft pops the same flares).</summary>
+	internal GameObject FlareCountermeasurePrefab => flareCountermeasure;
+
 	private BetterAudio _betterAudio;
 	private FireSupportAudio _fireSupportAudio;
 
@@ -418,11 +421,6 @@ public sealed class A10Behaviour : FireSupportBehaviour
 			await UniTask.NextFrame(PlayerLoopTiming.Update, cancellationToken);
 			_currentSpeed += acceleration * Time.deltaTime;
 		}
-	}
-
-	public static A10TracerSegment BuildVisualTracerSegment(Vector3 origin, Vector3 direction, float delaySeconds)
-	{
-		return A10ShotPlanner.BuildRaycastTracerSegment(origin, direction, delaySeconds);
 	}
 
 	public static void RenderVisualTracerSegment(A10TracerSegment segment, bool prominentReplay = false)

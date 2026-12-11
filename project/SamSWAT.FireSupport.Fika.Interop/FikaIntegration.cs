@@ -94,6 +94,7 @@ public static class FikaIntegration
 		}
 		FireSupportPayment.SettingsChanged += OnEffectiveSettingsChanged;
 		FireSupportExtraction.ExtractOverride = OnExtractOverride;
+		FireSupportExtraction.RaidHostedElsewhereCheck = IsFikaClient;
 		FikaEventDispatcher.SubscribeEvent<FikaNetworkManagerCreatedEvent>(OnFikaNetworkManagerCreated);
 		FikaEventDispatcher.SubscribeEvent<FikaGameEndedEvent>(OnFikaGameEnded);
 		FikaEventDispatcher.SubscribeEvent<PeerDisconnectedEvent>(OnPeerDisconnected);
@@ -126,6 +127,7 @@ public static class FikaIntegration
 		s_settingsBroadcastDebounceCts?.Dispose();
 		s_settingsBroadcastDebounceCts = null;
 		FireSupportExtraction.ExtractOverride = null;
+		FireSupportExtraction.RaidHostedElsewhereCheck = null;
 		s_registeredPacketManagers.Clear();
 		s_server = null;
 		s_client = null;
@@ -481,7 +483,9 @@ public static class FikaIntegration
 			    s_hostServiceSemanticsVersion))
 		{
 			return FireSupportNetworkRequestResult.Reject(
-				"HostCargoServiceSemanticsUnsupported");
+				supportType == ESupportType.Mortar
+					? MortarStrikeMessages.HostTooOld
+					: "HostCargoServiceSemanticsUnsupported");
 		}
 
 		HelicopterTimingSnapshot? effectiveHelicopterTiming =
@@ -914,6 +918,14 @@ public static class FikaIntegration
 				return AuthorityOutcome.Rejected(request, "RaidUnavailable");
 			}
 
+			// The host owns the artillery. It checks Mortar here so that the requester
+			// gets the exact reason (not installed, busy, cooldown) and a refund.
+			if (request.SupportType == ESupportType.Mortar &&
+			    !MortarBridge.TryCheckStrikeReady(out string mortarReason))
+			{
+				return AuthorityOutcome.Rejected(request, mortarReason);
+			}
+
 			if (request.RequestOrigin == FireSupportRequestOrigin.Manual &&
 			    !FireSupportServiceAvailability.IsServiceEnabledForAuthority(request.SupportType))
 			{
@@ -976,7 +988,9 @@ public static class FikaIntegration
 				return AuthorityOutcome.Accepted(request);
 			}
 
+			// The mortar uses no TSC assets, so a headless host does not load them for it.
 			if (!IsUavType(request.SupportType) &&
+			    request.SupportType != ESupportType.Mortar &&
 			    !(IsStandardExtraction(request.SupportType) &&
 			      IsFikaHeadlessHost()))
 			{
@@ -1928,7 +1942,8 @@ public static class FikaIntegration
 			packet.ExtractionCostRoubles,
 			packet.PriorityExfilCostRoubles,
 			packet.UavCostRoubles,
-			packet.FocusedSweepCostRoubles);
+			packet.FocusedSweepCostRoubles,
+			packet.MortarCostRoubles);
 		FireSupportPayment.SetSyncedPaymentMode(packet.PaymentMode);
 		FireSupportPayment.SetSyncedPaymentSource(packet.PaymentSource);
 		FireSupportServerConfigClient.SetHostPurchaseEndpoint(packet.ServerConfigUrl, packet.Revision);
@@ -1943,7 +1958,9 @@ public static class FikaIntegration
 		FireSupportServiceAvailability.SetSyncedAvailability(
 			cargoAvailable,
 			packet.EnableDoublePass,
-			packet.EnableFocusedSweep);
+			packet.EnableFocusedSweep,
+			packet.EnableMortar &&
+			FireSupportServiceSemantics.SupportsMortar(packet.ServiceSemanticsVersion));
 		UavReconSettings.SetSyncedDuration(
 			packet.UavDurationSeconds,
 			packet.UavScanIntervalSeconds,
@@ -2071,9 +2088,12 @@ public static class FikaIntegration
 			PriorityExfilCostRoubles = FireSupportPayment.GetActiveCost(ESupportType.PriorityExfil),
 			UavCostRoubles = FireSupportPayment.GetActiveCost(ESupportType.Uav),
 			FocusedSweepCostRoubles = FireSupportPayment.GetActiveCost(ESupportType.FocusedSweep),
+			MortarCostRoubles = FireSupportPayment.GetActiveCost(ESupportType.Mortar),
 			EnablePriorityExfil = FireSupportServiceAvailability.IsServiceEnabledForAuthority(ESupportType.PriorityExfil),
 			EnableDoublePass = FireSupportServiceAvailability.IsServiceEnabledForAuthority(ESupportType.DoubleStrafe),
 			EnableFocusedSweep = FireSupportServiceAvailability.IsServiceEnabledForAuthority(ESupportType.FocusedSweep),
+			// Includes the host's own Mortar check (installed, version, Fika addon).
+			EnableMortar = FireSupportServiceAvailability.IsServiceEnabledForAuthority(ESupportType.Mortar),
 			UavDurationSeconds = UavReconSettings.GetDurationSeconds(ESupportType.Uav),
 			UavScanIntervalSeconds = UavReconSettings.GetScanInterval(ESupportType.Uav),
 			UavRangeMeters = UavReconSettings.GetRangeMeters(ESupportType.Uav),
@@ -2573,7 +2593,9 @@ public static class FikaIntegration
 			    packet.SupportType,
 			    packet.ServiceSemanticsVersion))
 		{
-			reason = "CargoServiceSemanticsUnsupported";
+			reason = packet.SupportType == ESupportType.Mortar
+				? "MortarServiceSemanticsUnsupported"
+				: "CargoServiceSemanticsUnsupported";
 			return false;
 		}
 
@@ -3194,6 +3216,11 @@ public static class FikaIntegration
 		}
 	}
 
+	private static bool IsFikaClient()
+	{
+		return FikaBackendUtils.IsClient;
+	}
+
 	private static bool IsA10Type(ESupportType supportType)
 	{
 		return supportType == ESupportType.Strafe ||
@@ -3208,7 +3235,8 @@ public static class FikaIntegration
 		       supportType == ESupportType.Extract ||
 		       supportType == ESupportType.PriorityExfil ||
 		       supportType == ESupportType.Uav ||
-		       supportType == ESupportType.FocusedSweep;
+		       supportType == ESupportType.FocusedSweep ||
+		       supportType == ESupportType.Mortar;
 	}
 
 	private static bool IsHelicopterType(ESupportType supportType)

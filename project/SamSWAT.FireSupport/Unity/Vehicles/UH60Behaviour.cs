@@ -44,9 +44,13 @@ public sealed class UH60Behaviour : FireSupportBehaviour
 	private bool _pendingCargoDepartureSuccessfulTransfer;
 	private string _supportRequestId = string.Empty;
 	private int _requestGeneration;
+	private RotorWashEffect _rotorWash;
+	private bool _rotorWashFailed;
 
-	// Both UH-60 products reuse the existing Extract prefab pool. Product
+	// All UH-60 products reuse the existing Extract prefab pool. Product
 	// behavior is selected from _requestSupportType after the asset is leased.
+	// A covered extraction keeps the Escort type: it flies and extracts like
+	// Extract, and the optional HH-60 add-on reads the type to cover the pickup.
 	public override ESupportType SupportType => ESupportType.Extract;
 
 	public override void ProcessRequest(
@@ -85,9 +89,12 @@ public sealed class UH60Behaviour : FireSupportBehaviour
 		bool allowLocalServicePoint,
 		string supportRequestId = "")
 	{
-		_requestSupportType = supportType == ESupportType.PriorityExfil
-			? ESupportType.PriorityExfil
-			: ESupportType.Extract;
+		_requestSupportType = supportType switch
+		{
+			ESupportType.PriorityExfil => ESupportType.PriorityExfil,
+			ESupportType.Escort => ESupportType.Escort,
+			_ => ESupportType.Extract
+		};
 		_timingSnapshot = timingSnapshot ??
 			FireSupportTuningSettings.CaptureHelicopterTiming(_requestSupportType);
 		_allowLocalServicePoint = allowLocalServicePoint;
@@ -121,6 +128,29 @@ public sealed class UH60Behaviour : FireSupportBehaviour
 
 		RetryPendingCargoDeparturePublication();
 		CrossFadeAudio();
+		TickRotorWash();
+	}
+
+	// The rotor wash is a visual only: a fault in it must never stop the helicopter.
+	private void TickRotorWash()
+	{
+		if (_rotorWashFailed)
+		{
+			return;
+		}
+
+		try
+		{
+			_rotorWash ??= new RotorWashEffect(transform);
+			_rotorWash.Tick(Time.deltaTime);
+		}
+		catch (Exception ex)
+		{
+			_rotorWashFailed = true;
+			_rotorWash?.Dispose();
+			_rotorWash = null;
+			FireSupportPlugin.LogSource?.LogWarning($"TSC rotor wash stopped after an error: {ex}");
+		}
 	}
 
 	protected override void OnAwake()
@@ -165,6 +195,7 @@ public sealed class UH60Behaviour : FireSupportBehaviour
 		bool allowLocalServicePoint = _allowLocalServicePoint;
 		GameObject requestLandingPoint = null;
 		HeliCargoTransferPoint requestCargoTransferPoint = null;
+		HoistExtractionPoint requestHoist = null;
 		try
 		{
 			FireSupportAudio.Instance.PlayVoiceover(EVoiceoverType.SupportHeliPickingUp);
@@ -178,6 +209,8 @@ public sealed class UH60Behaviour : FireSupportBehaviour
 				_landingPoint = requestLandingPoint;
 				requestCargoTransferPoint =
 					requestLandingPoint.GetComponent<HeliCargoTransferPoint>();
+				requestHoist =
+					requestLandingPoint.GetComponent<HoistExtractionPoint>();
 			}
 
 			bool cargoTransferred;
@@ -197,6 +230,7 @@ public sealed class UH60Behaviour : FireSupportBehaviour
 					await WaitForAvailableHelicopterWindow(
 						waitTime,
 						requestCargoTransferPoint,
+						requestHoist,
 						requestCancellationToken);
 				if (requestGeneration != _requestGeneration)
 				{
@@ -212,6 +246,7 @@ public sealed class UH60Behaviour : FireSupportBehaviour
 						await WaitForAvailableHelicopterWindow(
 							configWaitTime - waitTime,
 							requestCargoTransferPoint,
+							requestHoist,
 							requestCancellationToken);
 				}
 			}
@@ -248,6 +283,7 @@ public sealed class UH60Behaviour : FireSupportBehaviour
 	private async UniTask<bool> WaitForAvailableHelicopterWindow(
 		float durationSeconds,
 		HeliCargoTransferPoint cargoTransferPoint,
+		HoistExtractionPoint hoist,
 		CancellationToken cancellationToken)
 	{
 		float elapsedSeconds = 0f;
@@ -255,6 +291,18 @@ public sealed class UH60Behaviour : FireSupportBehaviour
 		{
 			await UniTask.Yield(cancellationToken: cancellationToken);
 			if (TryBeginImmediateCargoDeparture(cargoTransferPoint))
+			{
+				return true;
+			}
+
+			// The hover waits while the hoist cable goes down and while it carries
+			// the player; once the player is aboard the helicopter can leave.
+			if (hoist != null && hoist.HoldsDeparture)
+			{
+				continue;
+			}
+
+			if (hoist != null && hoist.HasPickedUp)
 			{
 				return true;
 			}
@@ -429,6 +477,8 @@ public sealed class UH60Behaviour : FireSupportBehaviour
 			OnRemoteCargoDepartureReceived;
 		CancelRequestLifetime();
 		DestroyLandingPoint();
+		_rotorWash?.Dispose();
+		_rotorWash = null;
 	}
 
 	private GameObject CreateLandingPoint(
@@ -466,6 +516,14 @@ public sealed class UH60Behaviour : FireSupportBehaviour
 		HeliExfiltrationPoint exfiltrationPoint =
 			extractionPoint.AddComponent<HeliExfiltrationPoint>();
 		exfiltrationPoint.Initialize(
+			timingSnapshot.ExtractTimeSeconds,
+			cancellationToken);
+		// With the hoist on, the crew lowers a cable to clip on to and the
+		// ground zone stays off; without it (or when the cable cannot reach
+		// the ground here) the ground zone works as before.
+		HoistExtractionPoint.TryAttach(
+			extractionPoint,
+			transform,
 			timingSnapshot.ExtractTimeSeconds,
 			cancellationToken);
 		return extractionPoint;
@@ -519,6 +577,7 @@ public sealed class UH60Behaviour : FireSupportBehaviour
 		_nextCargoDeparturePublishTime = 0f;
 		_pendingCargoDepartureRequesterProfileId = string.Empty;
 		_pendingCargoDepartureSuccessfulTransfer = false;
+		_rotorWash?.Reset();
 		ReturnToPool();
 	}
 

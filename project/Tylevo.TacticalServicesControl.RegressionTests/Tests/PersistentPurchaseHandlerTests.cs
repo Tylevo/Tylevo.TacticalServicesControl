@@ -34,7 +34,6 @@ internal static class PersistentPurchaseHandlerTests
 		using var rig = new TestRig();
 		RaidOpsFireSupportServerConfig config = rig.Service.GetConfigSnapshot();
 		config.PaymentSource = "CarriedRoubles";
-		config.PaymentMode = "DirectRadial";
 		config.PurchasePersistence.Enabled = false;
 		AssertEx.True(rig.Service.TryUpdateConfig(config, out string error, config.Revision), error);
 		FireSupportPurchaseResponse purchase = await rig.Purchase(ESupportType.Uav, "nonpersistent", persistent: false);

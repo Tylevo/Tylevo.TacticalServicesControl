@@ -11,7 +11,9 @@
     "Extraction": 125000,
     "PriorityExfil": 75000,
     "Uav": 50000,
-    "FocusedSweep": 25000
+    "FocusedSweep": 25000,
+    "Mortar": 200000,
+    "Escort": 300000
   },
   "enabled": {
     "A10": true,
@@ -19,7 +21,9 @@
     "Extraction": true,
     "PriorityExfil": true,
     "Uav": true,
-    "FocusedSweep": true
+    "FocusedSweep": true,
+    "Mortar": true,
+    "Escort": true
   },
   "adminDashboard": {
     "enabled": true,
@@ -72,6 +76,8 @@
     "Extraction": "Inherit",
     "PriorityExfil": "Inherit",
     "Uav": "Inherit",
-    "FocusedSweep": "Inherit"
+    "FocusedSweep": "Inherit",
+    "Mortar": "Inherit",
+    "Escort": "Inherit"
   }
 }

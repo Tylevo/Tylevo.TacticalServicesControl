@@ -522,9 +522,11 @@ internal static class ExtractionSettingsRegressionTests
 			PriorityExfilCostRoubles = 404,
 			UavCostRoubles = 505,
 			FocusedSweepCostRoubles = 606,
+			MortarCostRoubles = 707,
 			EnablePriorityExfil = true,
 			EnableDoublePass = false,
 			EnableFocusedSweep = true,
+			EnableMortar = true,
 			UavDurationSeconds = 71,
 			UavScanIntervalSeconds = 1.25f,
 			UavRangeMeters = 207.5f,
@@ -541,7 +543,7 @@ internal static class ExtractionSettingsRegressionTests
 			PriorityExfilExtractTimeSeconds = 5.5f,
 			PriorityExfilHelicopterSpeedMultiplier = 1.75f,
 			RequestCooldownSeconds = 217,
-			PaymentMode = PaymentMode.Hybrid,
+			PaymentMode = PaymentMode.PhoneAuthorizations,
 			PaymentSource = PaymentSource.StashRoubles,
 			ServerConfigUrl = "http://127.0.0.1:6969/tsc/config",
 			PaymentCurrency = PaymentCurrency.EUR,
@@ -564,6 +566,8 @@ internal static class ExtractionSettingsRegressionTests
 		AssertEx.Equal(expected.EnablePriorityExfil, actual.EnablePriorityExfil);
 		AssertEx.Equal(expected.EnableDoublePass, actual.EnableDoublePass);
 		AssertEx.Equal(expected.EnableFocusedSweep, actual.EnableFocusedSweep);
+		AssertEx.Equal(expected.MortarCostRoubles, actual.MortarCostRoubles);
+		AssertEx.Equal(expected.EnableMortar, actual.EnableMortar);
 		AssertEx.Equal(expected.UavDurationSeconds, actual.UavDurationSeconds);
 		AssertEx.Near(expected.UavScanIntervalSeconds, actual.UavScanIntervalSeconds, 0.0001f);
 		AssertEx.Near(expected.UavRangeMeters, actual.UavRangeMeters, 0.0001f);

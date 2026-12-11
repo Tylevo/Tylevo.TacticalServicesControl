@@ -3,6 +3,10 @@ using UnityEngine.UI;
 
 namespace SamSWAT.FireSupport.ArysReloaded.Unity;
 
+/// <summary>
+/// Script of the buttons of the retired YY radial wheel. No code uses it, but the
+/// fire-support UI bundle still refers to it, so it must stay.
+/// </summary>
 public class FireSupportUIElement : ComponentBase
 {
 	public Image Icon;

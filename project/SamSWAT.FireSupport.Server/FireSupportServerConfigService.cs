@@ -54,8 +54,18 @@ public sealed class FireSupportServerConfigService(
 	private int? _lastDiskOnlySaveBaseRevision;
 	private FireSupportPresetStore? _presetStore;
 
+	/// <summary>Raised after a new configuration becomes the active one (apply, reload or reset).</summary>
+	public event Action<RaidOpsFireSupportServerConfig>? RuntimeConfigChanged;
+
+	/// <summary>
+	/// The TSC Fulton add-on's server files (the kit item) are in this mod's folder. Without them the
+	/// dashboard shows no Fulton fields.
+	/// </summary>
+	public static bool FultonAddonInstalled { get; private set; }
+
 	public void Initialize(string pathToMod)
 	{
+		FultonAddonInstalled = File.Exists(IOPath.Combine(pathToMod, "db", "CustomItems", "FultonKit.json"));
 		string configDirectory = IOPath.Combine(pathToMod, "config");
 		Directory.CreateDirectory(configDirectory);
 		_configPath = IOPath.Combine(configDirectory, ConfigFileName);
@@ -227,6 +237,24 @@ public sealed class FireSupportServerConfigService(
 				preparedPurchaseDetails ??
 				new Dictionary<string, FireSupportPreparedPurchaseQuote>(
 					StringComparer.OrdinalIgnoreCase));
+	}
+
+	private void PublishRuntimeConfig()
+	{
+		Action<RaidOpsFireSupportServerConfig>? listeners = RuntimeConfigChanged;
+		if (listeners == null)
+		{
+			return;
+		}
+
+		try
+		{
+			listeners(GetConfigSnapshot());
+		}
+		catch (Exception ex)
+		{
+			logger.Warning($"TSC config listener failed: {ex.Message}");
+		}
 	}
 
 	public RaidOpsFireSupportServerConfig GetConfigSnapshot()
@@ -1119,14 +1147,34 @@ public sealed class FireSupportServerConfigService(
 		return false;
 	}
 
-	public object GetDashboardSchema()
+	/// <summary>Field definitions shared by the dashboard and preset validation.</summary>
+	public object GetDashboardSchema() => BuildDashboardSchema(hideFultonFields: !FultonAddonInstalled);
+
+	public static bool IsFultonSetting(string path) => path.EndsWith(".Fulton", StringComparison.Ordinal);
+
+	[ThreadStatic] private static bool s_hideFultonFields;
+
+	private object BuildDashboardSchema(bool hideFultonFields)
+	{
+		s_hideFultonFields = hideFultonFields;
+		try
+		{
+			return BuildDashboardSchemaCore();
+		}
+		finally
+		{
+			s_hideFultonFields = false;
+		}
+	}
+
+	private object BuildDashboardSchemaCore()
 	{
 		return new
 		{
 			sections = new object[]
 			{
 				Section("main", "Main",
-					Field("paymentMode", "Payment Mode", "select", options: new[] { "PhoneAuthorizations", "DirectRadial", "Hybrid" }),
+					Field("paymentMode", "Payment Mode", "select", options: new[] { "PhoneAuthorizations" }),
 					Field("requestCooldownSeconds", "Request Cooldown", "number", min: 0, max: 1800, step: 15),
 					Field("revision", "Config Revision", "readonly")),
 				Section("admin", "Admin Dashboard",
@@ -1146,6 +1194,10 @@ public sealed class FireSupportServerConfigService(
 					Field("prices.A10", "A-10 Price", "number", min: 0, max: 10000000, step: 1, slider: true),
 					Field("serviceCurrencies.DoublePass", "Double Pass Currency", "select", options: new[] { "Inherit", "RUB", "USD", "EUR", "GP", "BTC" }),
 					Field("prices.DoublePass", "Double Pass Price", "number", min: 0, max: 10000000, step: 1, slider: true),
+					Field("serviceCurrencies.Mortar", "Mortar Currency", "select", options: new[] { "Inherit", "RUB", "USD", "EUR", "GP", "BTC" }),
+					Field("prices.Mortar", "Mortar Price", "number", min: 0, max: 10000000, step: 1, slider: true),
+					Field("serviceCurrencies.Escort", "Covered Extraction Currency", "select", options: new[] { "Inherit", "RUB", "USD", "EUR", "GP", "BTC" }),
+					Field("prices.Escort", "Covered Extraction Price", "number", min: 0, max: 10000000, step: 1, slider: true),
 					Field("serviceCurrencies.Uav", "UAV Currency", "select", options: new[] { "Inherit", "RUB", "USD", "EUR", "GP", "BTC" }),
 					Field("prices.Uav", "UAV Price", "number", min: 0, max: 10000000, step: 1, slider: true),
 					Field("serviceCurrencies.FocusedSweep", "Focused Sweep Currency", "select", options: new[] { "Inherit", "RUB", "USD", "EUR", "GP", "BTC" }),
@@ -1153,14 +1205,19 @@ public sealed class FireSupportServerConfigService(
 					Field("serviceCurrencies.Extraction", "Extraction Currency", "select", options: new[] { "Inherit", "RUB", "USD", "EUR", "GP", "BTC" }),
 					Field("prices.Extraction", "Extraction Price", "number", min: 0, max: 10000000, step: 1, slider: true),
 					Field("serviceCurrencies.PriorityExfil", "Cargo Transfer Currency", "select", options: new[] { "Inherit", "RUB", "USD", "EUR", "GP", "BTC" }),
-					Field("prices.PriorityExfil", "Cargo Transfer Price", "number", min: 0, max: 10000000, step: 1, slider: true)),
+					Field("prices.PriorityExfil", "Cargo Transfer Price", "number", min: 0, max: 10000000, step: 1, slider: true),
+					Field("serviceCurrencies.Fulton", "Fulton Skyhook Currency", "select", options: new[] { "Inherit", "RUB", "USD", "EUR", "GP", "BTC" }),
+					Field("prices.Fulton", "Fulton Skyhook Price", "number", min: 0, max: 10000000, step: 1, slider: true)),
 				Section("services", "Service Toggles",
 					Field("enabled.A10", "A-10 Enabled", "toggle"),
 					Field("enabled.DoublePass", "Double Pass Enabled", "toggle"),
+					Field("enabled.Mortar", "Mortar Enabled (needs the Mortar Strikes mod)", "toggle"),
+					Field("enabled.Escort", "Covered Extraction Enabled (needs the HH-60 add-on)", "toggle"),
 					Field("enabled.Uav", "UAV Enabled", "toggle"),
 					Field("enabled.FocusedSweep", "Focused Sweep Enabled", "toggle"),
 					Field("enabled.Extraction", "Extraction Enabled", "toggle"),
-					Field("enabled.PriorityExfil", "Cargo Transfer Enabled", "toggle")),
+					Field("enabled.PriorityExfil", "Cargo Transfer Enabled", "toggle"),
+					Field("enabled.Fulton", "Fulton Skyhook Enabled (single-player)", "toggle")),
 				Section("recon", "Recon Services",
 					Field("uav.durationSeconds", "UAV Duration", "number", min: 5, max: 1800, step: 5, slider: true),
 					Field("uav.rangeMeters", "UAV Range", "number", min: 25, max: 1000, step: 25, slider: true),
@@ -1289,6 +1346,11 @@ public sealed class FireSupportServerConfigService(
 			}
 
 			logger.Success($"TSC config updated revision={incoming.Revision}");
+			if (applyToRuntime)
+			{
+				PublishRuntimeConfig();
+			}
+
 			return true;
 		}
 		catch (Exception ex)
@@ -1387,6 +1449,7 @@ public sealed class FireSupportServerConfigService(
 			}
 
 			logger.Success($"TSC config reset revision={snapshot.Revision}");
+			PublishRuntimeConfig();
 			return true;
 		}
 		catch (Exception ex)
@@ -1521,12 +1584,14 @@ public sealed class FireSupportServerConfigService(
 		return string.Empty;
 	}
 
-	private static object Section(string id, string label, params object[] fields)
+	private static object Section(string id, string label, params object?[] fields)
 	{
-		return new { id, label, fields };
+		// A null field is one that does not apply here (a Fulton field without the Fulton add-on).
+		object[] shown = fields.Where(field => field != null).Select(field => field!).ToArray();
+		return new { id, label, fields = shown };
 	}
 
-	private static object Field(
+	private static object? Field(
 		string path,
 		string label,
 		string type,
@@ -1536,6 +1601,11 @@ public sealed class FireSupportServerConfigService(
 		bool slider = false,
 		string[]? options = null)
 	{
+		if (s_hideFultonFields && IsFultonSetting(path))
+		{
+			return null;
+		}
+
 		return new
 		{
 			path,
@@ -1945,6 +2015,10 @@ public sealed class FireSupportServerConfigService(
 			"priorityexfil" => ESupportType.PriorityExfil,
 			"uav" => ESupportType.Uav,
 			"focusedsweep" => ESupportType.FocusedSweep,
+			"mortar" => ESupportType.Mortar,
+			"escort" => ESupportType.Escort,
+			"helicopterescort" => ESupportType.Escort,
+			"fulton" => ESupportType.Fulton,
 			_ => ESupportType.None
 		};
 
@@ -1977,7 +2051,10 @@ public sealed class FireSupportServerConfigService(
 			FireSupportServerConfigMigration.NormalizePersistedFields(
 				config,
 				defaults);
-		config.PaymentMode = Enum.TryParse(config.PaymentMode, ignoreCase: true, out PaymentMode paymentMode)
+		// The retired YY radial modes (DirectRadial, Hybrid) and unknown values
+		// become the default, PhoneAuthorizations.
+		config.PaymentMode = Enum.TryParse(config.PaymentMode, ignoreCase: true, out PaymentMode paymentMode) &&
+		                     Enum.IsDefined(typeof(PaymentMode), paymentMode)
 			? paymentMode.ToString()
 			: defaults.PaymentMode;
 		config.PaymentSource = nameof(PaymentSource.StashRoubles);
@@ -2104,7 +2181,7 @@ public sealed class FireSupportServerConfigService(
 			return false;
 		}
 
-		string[] serviceKeys = { "A10", "DoublePass", "Uav", "FocusedSweep", "Extraction", "PriorityExfil" };
+		string[] serviceKeys = { "A10", "DoublePass", "Uav", "FocusedSweep", "Extraction", "PriorityExfil", "Mortar", "Escort", "Fulton" };
 		var seenServiceKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		foreach ((string service, string selected) in config.ServiceCurrencies)
 		{
@@ -2423,6 +2500,9 @@ public sealed class FireSupportServerConfigService(
 			ESupportType.PriorityExfil => "PriorityExfil",
 			ESupportType.Uav => "Uav",
 			ESupportType.FocusedSweep => "FocusedSweep",
+			ESupportType.Mortar => "Mortar",
+			ESupportType.Escort => "Escort",
+			ESupportType.Fulton => "Fulton",
 			_ => supportType.ToString()
 		};
 	}
@@ -2437,7 +2517,7 @@ public sealed class FireSupportServerConfigService(
 			PaymentMode = nameof(PaymentMode.PhoneAuthorizations),
 			PaymentSource = nameof(PaymentSource.StashRoubles),
 			PaymentCurrency = nameof(PaymentCurrency.RUB),
-			ServiceCurrencies = new[] { "A10", "DoublePass", "Uav", "FocusedSweep", "Extraction", "PriorityExfil" }
+			ServiceCurrencies = new[] { "A10", "DoublePass", "Uav", "FocusedSweep", "Extraction", "PriorityExfil", "Mortar", "Escort", "Fulton" }
 				.ToDictionary(service => service, _ => "Inherit"),
 			RequestCooldownSeconds = 300,
 			Prices = new Dictionary<string, int>
@@ -2447,7 +2527,10 @@ public sealed class FireSupportServerConfigService(
 				["Extraction"] = 125000,
 				["PriorityExfil"] = 75000,
 				["Uav"] = 50000,
-				["FocusedSweep"] = 25000
+				["FocusedSweep"] = 25000,
+				["Mortar"] = 200000,
+				["Escort"] = 300000,
+				["Fulton"] = 175000
 			},
 			Enabled = new Dictionary<string, bool>
 			{
@@ -2456,7 +2539,10 @@ public sealed class FireSupportServerConfigService(
 				["Extraction"] = true,
 				["PriorityExfil"] = true,
 				["Uav"] = true,
-				["FocusedSweep"] = true
+				["FocusedSweep"] = true,
+				["Mortar"] = true,
+				["Escort"] = true,
+				["Fulton"] = true
 			},
 			AdminDashboard = new RaidOpsFireSupportServerConfig.AdminDashboardSettings
 			{

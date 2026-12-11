@@ -138,29 +138,6 @@ public static class A10ShotPlanner
 		};
 	}
 
-	public static A10TracerSegment BuildRaycastTracerSegment(
-		Vector3 origin,
-		Vector3 direction,
-		float delaySeconds)
-	{
-		direction = direction.normalized;
-		float tracerDistance = MaximumTracerDistance;
-		if (Physics.Raycast(origin, direction, out RaycastHit hitInfo, tracerDistance, ~0, QueryTriggerInteraction.Ignore))
-		{
-			tracerDistance = hitInfo.distance;
-		}
-
-		if (tracerDistance <= 1f)
-		{
-			return A10TracerSegment.Invalid(origin, direction, delaySeconds);
-		}
-
-		float segmentLength = Mathf.Min(TracerSegmentLength, tracerDistance);
-		Vector3 tracerEnd = origin + direction * tracerDistance;
-		Vector3 tracerStart = tracerEnd - direction * segmentLength;
-		return new A10TracerSegment(origin, direction, tracerStart, tracerEnd, delaySeconds);
-	}
-
 	public static Vector3 GetOriginalAircraftOrigin(Vector3 targetPosition, Vector3 strafeDirection)
 	{
 		Vector3 safeDirection = GetSafeStrafeDirection(strafeDirection);

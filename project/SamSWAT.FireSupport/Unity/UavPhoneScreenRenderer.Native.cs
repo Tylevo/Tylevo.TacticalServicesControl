@@ -164,12 +164,15 @@ public sealed partial class UavPhoneScreenRenderer
 		ESupportType.Strafe => "a10_strafe",
 		ESupportType.DoubleStrafe => "double_pass",
 		ESupportType.FocusedSweep => "focused_sweep",
+		ESupportType.Mortar => "mortar_strike",
+		ESupportType.Escort => "helicopter_escort",
+		ESupportType.Fulton => "fulton",
 		_ => "uav_recon"
 	};
 	private static ESupportType NativeCategoryBase(ESupportType type) => type switch
 	{
-		ESupportType.Extract or ESupportType.PriorityExfil => ESupportType.Extract,
-		ESupportType.Strafe or ESupportType.DoubleStrafe => ESupportType.Strafe,
+		ESupportType.Extract or ESupportType.PriorityExfil or ESupportType.Escort or ESupportType.Fulton => ESupportType.Extract,
+		ESupportType.Strafe or ESupportType.DoubleStrafe or ESupportType.Mortar => ESupportType.Strafe,
 		_ => ESupportType.Uav
 	};
 	private static ESupportType NativeVariant(ESupportType type) => NativeCategoryBase(type) switch
@@ -178,6 +181,27 @@ public sealed partial class UavPhoneScreenRenderer
 		ESupportType.Strafe => ESupportType.DoubleStrafe,
 		_ => ESupportType.FocusedSweep
 	};
+	// Fire support has three cards (A-10, double pass, mortar). The helicopter family has three
+	// (extraction, cargo transfer, covered extraction), and a fourth (Fulton pickup) only with the
+	// TSC Fulton add-on. Recon has two.
+	private static ESupportType[] NativeCategoryTypes(ESupportType type) => NativeCategoryBase(type) switch
+	{
+		ESupportType.Strafe => new[] { ESupportType.Strafe, ESupportType.DoubleStrafe, ESupportType.Mortar },
+		ESupportType.Extract => Integration.FultonBridge.IsInstalled
+			? new[] { ESupportType.Extract, ESupportType.PriorityExfil, ESupportType.Escort, ESupportType.Fulton }
+			: new[] { ESupportType.Extract, ESupportType.PriorityExfil, ESupportType.Escort },
+		_ => new[] { NativeCategoryBase(type), NativeVariant(type) }
+	};
+	private static int NativeCategoryHeld(ESupportType type)
+	{
+		int held = 0;
+		foreach (ESupportType member in NativeCategoryTypes(type))
+		{
+			held += FireSupportAuthorizations.Get(member);
+		}
+
+		return held;
+	}
 	private static bool NativeAvailable(ESupportType type) => FireSupportServiceAvailability.IsServiceEnabled(type);
 	private static string NativeHeld(ESupportType type) => $"{FireSupportAuthorizations.Get(type)} HELD";
 	private string NativeParameters() => _context.SupportType switch
@@ -187,18 +211,30 @@ public sealed partial class UavPhoneScreenRenderer
 		ESupportType.Strafe => "ONE AUTOCANNON PASS",
 		ESupportType.DoubleStrafe => "TWO AUTOCANNON PASSES",
 		ESupportType.PriorityExfil => "CARGO PICKUP ONLY",
+		ESupportType.Mortar => "INDIRECT FIRE ON MARKED POINT",
+		ESupportType.Escort => "EXTRACTION / HH-60 DOOR GUN COVER",
+		ESupportType.Fulton => "BALLOON LINE  /  SKYHOOK TOW  /  RAID HOST",
 		_ => "HELICOPTER EXTRACTION"
 	};
 	private static string NativeRestriction(ESupportType type)
 	{
 		string reason = FireSupportServiceAvailability.GetLocalRestrictionReason(type);
-		return string.IsNullOrEmpty(reason) ? "Disabled by service settings" : reason;
+		if (!string.IsNullOrEmpty(reason)) return reason;
+		// This PC has Mortar, so the switch or the raid host blocks the service.
+		return type switch
+		{
+			ESupportType.Mortar => "Mortar strike is off in the TSC settings, or the raid host has no Mortar Strikes or Mortar Fika addon.",
+			ESupportType.Escort => "Covered extraction is off in the TSC settings.",
+			_ => "Disabled by service settings"
+		};
 	}
 	private string NativePurchaseNote() => !NativeAvailable(_context.SupportType)
 		? NativeRestriction(_context.SupportType)
 		: _context.SupportType == ESupportType.PriorityExfil
 			? "Includes dispatch and sending your items home. No extra charge when loading cargo."
-			: "Adds one authorization. Deploy it when you are ready.";
+			: _context.SupportType == ESupportType.Fulton
+				? "Spent when the aircraft catches your line. Refunded if the pickup misses or is cancelled."
+				: "Adds one authorization. Deploy it when you are ready.";
 	private bool NativeCanConfirm() => NativeAvailable(_context.SupportType) && FireSupportPayment.CanAfford(_context.SupportType);
 	private string NativeConfirmLabel()
 	{
@@ -230,7 +266,8 @@ public sealed partial class UavPhoneScreenRenderer
 	private static int NativeTotalHeld() => FireSupportAuthorizations.Get(ESupportType.Extract) +
 		FireSupportAuthorizations.Get(ESupportType.PriorityExfil) + FireSupportAuthorizations.Get(ESupportType.Strafe) +
 		FireSupportAuthorizations.Get(ESupportType.DoubleStrafe) + FireSupportAuthorizations.Get(ESupportType.Uav) +
-		FireSupportAuthorizations.Get(ESupportType.FocusedSweep);
+		FireSupportAuthorizations.Get(ESupportType.FocusedSweep) + FireSupportAuthorizations.Get(ESupportType.Mortar) +
+		FireSupportAuthorizations.Get(ESupportType.Escort) + FireSupportAuthorizations.Get(ESupportType.Fulton);
 
 	private void BuildTacticalServicesScreen()
 	{
@@ -242,7 +279,11 @@ public sealed partial class UavPhoneScreenRenderer
 				? "Choose a service family to view its authorizations." : FireSupportProgression.RestrictionReason);
 		ESupportType[] types = { ESupportType.Extract, ESupportType.Strafe, ESupportType.Uav };
 		string[] titles = { "EXTRACTION", "FIRE SUPPORT", "RECON" };
-		string[] descriptions = { "Helicopter pickup\n& cargo transfer", "A-10 autocannon\nsingle or double pass", "Local reconnaissance\n& focused sweeps" };
+		string[] descriptions =
+		{
+			Integration.FultonBridge.IsInstalled ? "Helicopter, cargo, cover\nor Fulton balloon pickup" : "Helicopter extraction,\ncargo or covered pickup",
+			"A-10 autocannon passes\n& mortar strikes", "Local reconnaissance\n& focused sweeps"
+		};
 		for (int i = 0; i < types.Length; i++)
 		{
 			ESupportType type = types[i];
@@ -253,7 +294,7 @@ public sealed partial class UavPhoneScreenRenderer
 			NativeText(layout, titles[i], 24, NativeInk, x + 18, 312, 272, 35, true);
 			NativeText(layout, descriptions[i], 18, NativeMuted, x + 18, 350, 272, 53);
 			NativeText(layout, "", 15, NativeGreen, x + 18, 416, 272, 24, true, live:
-				() => $"{FireSupportAuthorizations.Get(type) + FireSupportAuthorizations.Get(NativeVariant(type))} HELD   /   VIEW SERVICES  >");
+				() => $"{NativeCategoryHeld(type)} HELD   /   VIEW SERVICES  >");
 			AddPointerRegion(layout.State, layout.Root, layout.R(x, 217, 308, 240),
 				new PhonePointerAction(PhonePointerActionKind.OpenCategory, type));
 		}
@@ -273,21 +314,47 @@ public sealed partial class UavPhoneScreenRenderer
 			NativeButton(layout, labels[i], 32 + i * 218, 162, 204, 44,
 				new PhonePointerAction(PhonePointerActionKind.OpenCategory, tabs[i]), NativeCategoryBase(_context.SupportType) == tabs[i]);
 		}
-		ESupportType[] types = { NativeCategoryBase(_context.SupportType), NativeVariant(_context.SupportType) };
+		ESupportType[] types = NativeCategoryTypes(_context.SupportType);
+		// Two cards are 96 high. Three cards (fire support) share the same 206 high column as the
+		// detail panel, so each of them is 64 high. Four cards (the helicopter family) are 52 high
+		// and end above the wallet.
+		bool compact = types.Length > 2;
+		bool dense = types.Length > 3;
+		float cardHeight = dense ? 52f : compact ? 64f : 96f;
+		float cardPitch = dense ? 58f : compact ? 71f : 110f;
 		for (int i = 0; i < types.Length; i++)
 		{
 			ESupportType type = types[i];
 			bool selected = type == _context.SupportType;
-			float y = 229 + i * 110;
-			NativeBox(layout, 32, y, 465, 96, selected ? new Color(0.090f, 0.090f, 0.075f, 1f) : NativePanel,
+			float y = 229 + i * cardPitch;
+			NativeBox(layout, 32, y, 465, cardHeight, selected ? new Color(0.090f, 0.090f, 0.075f, 1f) : NativePanel,
 				selected ? NativeGreen : NativeLine);
-			NativeIcon(layout, NativeServiceIcon(type), 45, y + 15, 64, selected);
-			NativeText(layout, $"{i + 1}  {GetServiceTitle(type)}", 20, selected ? NativeAmber : NativeInk, 122, y + 10, 354, 31, true);
-			NativeText(layout, "", 22, NativeInk, 122, y + 46, 214, 35, true, live: () => NativePrice(type));
-			NativeText(layout, "", 14, NativeGreen, 338, y + 46, 138, 35, true, TextAnchor.MiddleRight,
-				() => NativeAvailable(type) ? NativeHeld(type) : "LOCKED");
+			if (dense)
+			{
+				NativeIcon(layout, NativeServiceIcon(type), 45, y + 8, 36, selected);
+				NativeText(layout, $"{i + 1}  {GetServiceTitle(type)}", 16, selected ? NativeAmber : NativeInk, 96, y + 2, 380, 24, true);
+				NativeText(layout, "", 16, NativeInk, 96, y + 26, 240, 24, true, live: () => NativePrice(type));
+				NativeText(layout, "", 12, NativeGreen, 338, y + 26, 138, 24, true, TextAnchor.MiddleRight,
+					() => NativeAvailable(type) ? NativeHeld(type) : "LOCKED");
+			}
+			else if (compact)
+			{
+				NativeIcon(layout, NativeServiceIcon(type), 45, y + 10, 44, selected);
+				NativeText(layout, $"{i + 1}  {GetServiceTitle(type)}", 18, selected ? NativeAmber : NativeInk, 104, y + 4, 372, 28, true);
+				NativeText(layout, "", 19, NativeInk, 104, y + 33, 232, 27, true, live: () => NativePrice(type));
+				NativeText(layout, "", 13, NativeGreen, 338, y + 33, 138, 27, true, TextAnchor.MiddleRight,
+					() => NativeAvailable(type) ? NativeHeld(type) : "LOCKED");
+			}
+			else
+			{
+				NativeIcon(layout, NativeServiceIcon(type), 45, y + 15, 64, selected);
+				NativeText(layout, $"{i + 1}  {GetServiceTitle(type)}", 20, selected ? NativeAmber : NativeInk, 122, y + 10, 354, 31, true);
+				NativeText(layout, "", 22, NativeInk, 122, y + 46, 214, 35, true, live: () => NativePrice(type));
+				NativeText(layout, "", 14, NativeGreen, 338, y + 46, 138, 35, true, TextAnchor.MiddleRight,
+					() => NativeAvailable(type) ? NativeHeld(type) : "LOCKED");
+			}
 			// Locked rows remain inspectable so their price and details are visible.
-			AddPointerRegion(layout.State, layout.Root, layout.R(32, y, 465, 96),
+			AddPointerRegion(layout.State, layout.Root, layout.R(32, y, 465, cardHeight),
 				new PhonePointerAction(PhonePointerActionKind.SelectService, type));
 		}
 		NativeBox(layout, 518, 229, 474, 206);

@@ -89,7 +89,7 @@ To continue straight into deployment, enable **Deploy after phone purchase**
 under **TerraGroup Phone** in `F12`. This is off by default. A successful purchase
 finishes its swipe animation, stows the phone, then opens target designation
 for A-10/UH-60 services or activates the purchased UAV service. It uses the
-authorization you just bought and requires Phone Authorizations or Hybrid mode.
+authorization you just bought.
 Failed or cancelled purchases never start deployment. Existing availability
 and cooldown rules still apply; a blocked deployment leaves the credit for later.
 
@@ -168,8 +168,8 @@ The [TSC dashboard](dashboard.md) controls service prices, availability,
 cooldowns, timing, and authorization settings. Open it through SIC in the
 SPT launcher.
 
-TSC has `PhoneAuthorizations` and `Hybrid` payment modes, with RUB, USD, or EUR
-payments from the stash. GP coins and Bitcoin
+Every TSC deployment uses a prepaid phone authorization (`PhoneAuthorizations`
+payment mode), with RUB, USD, or EUR payments from the stash. GP coins and Bitcoin
 can also be selected per service and come from the stash. The phone shows the
 active price and payment source. Pre-raid purchases use the authenticated PMC
 stash; the server determines the price and currency.
@@ -177,6 +177,11 @@ stash; the server determines the price and currency.
 Carried-money payment options have been removed. Older saved configs and
 imported presets automatically use the stash; existing prices and purchased
 authorizations remain intact.
+
+The old YY radial menu, its rangefinder flow, and its `DirectRadial` and
+`Hybrid` payment modes have also been removed. Older saved configs, presets,
+and Fika hosts that still use those modes automatically use phone
+authorizations.
 
 Changing currency does **not** convert the price numbers. Review every service
 price before saving a different currency. Cargo Transfer's service price

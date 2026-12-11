@@ -13,6 +13,7 @@ internal static class TscUplinkSpecialSlotServiceTests
 	private const string CustomPocketsId = "aaaaaaaaaaaaaaaaaaaaaaaa";
 	private const string ForeignSlotId = "bbbbbbbbbbbbbbbbbbbbbbbb";
 	private static readonly MongoId UplinkId = new(TscUplinkSpecialSlotService.UplinkTemplateId);
+	private static readonly MongoId WristUplinkId = new(TscUplinkSpecialSlotService.WristUplinkTemplateId);
 
 	[RegressionTest]
 	private static void ReconciliationRunsAfterNormalModRegistration()
@@ -62,7 +63,7 @@ internal static class TscUplinkSpecialSlotServiceTests
 				AssertEx.True(ReferenceEquals(originals[id][i], slots[i]));
 				AssertEx.Equal($"SpecialSlot{i + 1}", slots[i].Name);
 				AssertAllowsUplink(slots[i]);
-				AssertEx.Equal(2, slots[i].Properties!.Filters!.Single().Filter!.Count);
+				AssertEx.Equal(3, slots[i].Properties!.Filters!.Single().Filter!.Count);
 			}
 		}
 	}
@@ -144,8 +145,12 @@ internal static class TscUplinkSpecialSlotServiceTests
 		AssertEx.Equal(2, descendant.Properties.Slots.Count());
 		AssertAllowsUplink(special);
 		AssertEx.False(ordinary.Properties!.Filters!.Single().Filter!.Contains(UplinkId));
+		AssertEx.False(ordinary.Properties!.Filters!.Single().Filter!.Contains(WristUplinkId));
 		foreach (Slot slot in armor.Properties!.Slots!)
+		{
 			AssertEx.False(slot.Properties!.Filters!.Single().Filter!.Contains(UplinkId));
+			AssertEx.False(slot.Properties!.Filters!.Single().Filter!.Contains(WristUplinkId));
+		}
 		AssertEx.Equal(0, templates.Items[new MongoId(CustomPocketsId)].Properties!.Slots!.Count());
 	}
 
@@ -222,7 +227,26 @@ internal static class TscUplinkSpecialSlotServiceTests
 	private static void AssertAllowsUplink(Slot slot)
 	{
 		foreach (SlotFilter filter in slot.Properties!.Filters!)
+		{
 			AssertEx.True(filter.Filter!.Contains(UplinkId), $"{slot.Name} must accept the Uplink.");
+			AssertEx.True(filter.Filter!.Contains(WristUplinkId), $"{slot.Name} must accept the TSC Wrist Uplink.");
+		}
+	}
+
+	[RegressionTest]
+	private static void FourthSlotAcceptsBothDevicesOnceEach()
+	{
+		TemplateTable templates = CreateTemplates();
+		var service = new TscUplinkSpecialSlotService(templates);
+		service.ConfigurePocketTemplates();
+		service.ConfigurePocketTemplates();
+		foreach (TemplateItem pockets in templates.Items.Values)
+		{
+			Slot fourth = pockets.Properties!.Slots!.Single(slot => slot.Name == "SpecialSlot4");
+			var filter = fourth.Properties!.Filters!.Single().Filter!;
+			AssertEx.Equal(2, filter.Count);
+			AssertEx.True(filter.Contains(UplinkId) && filter.Contains(WristUplinkId), "TSC's fourth slot takes either device.");
+		}
 	}
 
 	private static TemplateTable CreateTemplates(int slotCount = 3)

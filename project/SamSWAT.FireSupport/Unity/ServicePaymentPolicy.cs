@@ -17,6 +17,9 @@ public static class ServicePaymentPolicy
 		ESupportType.FocusedSweep => "FocusedSweep",
 		ESupportType.Extract => "Extraction",
 		ESupportType.PriorityExfil => "PriorityExfil",
+		ESupportType.Mortar => "Mortar",
+		ESupportType.Escort => "Escort",
+		ESupportType.Fulton => "Fulton",
 		_ => string.Empty
 	};
 

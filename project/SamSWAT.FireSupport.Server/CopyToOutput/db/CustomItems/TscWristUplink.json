@@ -1,0 +1,50 @@
+﻿{
+  "66f51f3a0000000000000a06": {
+    "itemTplToClone": "61605e13ffa6e502ac5e7eef",
+    "parentId": "66f51f3a0000000000000a00",
+    "handbookParentId": "5b47574386f77428ca22b345",
+    "overrideProperties": {
+      "ExaminedByDefault": true,
+      "CanSellOnRagfair": false,
+      "CanRequireOnRagfair": false,
+      "Weight": 0.25,
+      "Width": 1,
+      "Height": 1,
+      "StackMaxSize": 1,
+      "BackgroundColor": "violet",
+      "RarityPvE": "Rare",
+      "MaximumNumberOfUsage": 0,
+      "DiscardLimit": 5,
+      "ItemSound": "spec_multitool",
+      "Prefab": {
+        "path": "raidops/uav_uplink_loot.bundle",
+        "rcid": ""
+      },
+      "UsePrefab": {
+        "path": "raidops/uav_uplink_container.bundle",
+        "rcid": ""
+      }
+    },
+    "locales": {
+      "en": {
+        "name": "TerraGroup TSC Wrist Uplink",
+        "shortName": "TSC Wrist",
+        "description": "The TSC Uplink in a strapped wrist case. Put it in a special slot: it stays on your left forearm, and your wrist comes up when you use it. Only one TSC device can be in your special slots."
+      }
+    },
+    "addtoItemBlacklist": false,
+    "addtoSpecialSlots": true,
+    "addtoModSlots": false,
+    "modSlot": [],
+    "fleaPriceRoubles": 75000,
+    "handbookPriceRoubles": 75000,
+    "addtoBots": false,
+    "addtoStaticLootContainers": false,
+    "staticLootContainers": [],
+    "addLooseLoot": false,
+    "addLooseLootProbability": 0,
+    "addtoHallOfFame": false,
+    "hallOfFameSlots": [],
+    "addtoStatuetteSlots": false
+  }
+}

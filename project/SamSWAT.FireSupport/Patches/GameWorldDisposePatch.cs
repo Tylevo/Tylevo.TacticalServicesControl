@@ -19,6 +19,10 @@ public class GameWorldDisposePatch : ModulePatch
 	[PatchPrefix]
 	private static void PatchPrefix()
 	{
+		// First: a player on the hoist or the Fulton line is handed back before anything else goes.
+		HoistExtractionPoint.ResetForRaidBoundary("raid disposed");
+		HoistBodyRig.ResetForRaidBoundary("raid disposed");
+		FultonBridge.ResetForRaidBoundary("raid disposed");
 		SeasonalModifiersBridge.ResetForRaidBoundary("raid disposed");
 		UavDeviceHandsService.CancelAllPending("raid disposed");
 		UavPhoneHotkeyController.ResetForRaidBoundary("raid disposed");

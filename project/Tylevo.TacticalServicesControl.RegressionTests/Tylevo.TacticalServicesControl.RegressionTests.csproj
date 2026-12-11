@@ -42,8 +42,6 @@
              Link="Production\CargoGridPolicy.cs" />
     <Compile Include="..\SamSWAT.FireSupport\Unity\CargoTransferServiceData.cs"
              Link="Production\CargoTransferServiceData.cs" />
-    <Compile Include="..\SamSWAT.FireSupport\Unity\MainMenuSlotStepPolicy.cs"
-             Link="Production\MainMenuSlotStepPolicy.cs" />
     <Compile Include="..\SamSWAT.FireSupport\Unity\PhonePresentationTransition.cs"
              Link="Production\PhonePresentationTransition.cs" />
     <Compile Include="..\SamSWAT.FireSupport\Unity\PhonePurchaseDeploymentTransition.cs"
@@ -74,6 +72,12 @@
              Link="Production\TscUplinkProfileMigrationOnLoad.cs" />
     <Compile Include="..\SamSWAT.FireSupport.Server\TscPilotProfileMigrationOnLoad.cs"
              Link="Production\TscPilotProfileMigrationOnLoad.cs" />
+    <Compile Include="..\SamSWAT.FireSupport\Unity\MortarStrikeMessages.cs"
+             Link="Production\MortarStrikeMessages.cs" />
+    <Compile Include="..\SamSWAT.FireSupport\Unity\EscortServiceMessages.cs"
+             Link="Production\EscortServiceMessages.cs" />
+    <Compile Include="..\SamSWAT.FireSupport\Unity\FireSupportDeploymentSelection.cs"
+             Link="Production\FireSupportDeploymentSelection.cs" />
     <Compile Include="..\SamSWAT.FireSupport\Unity\ESupportType.cs"
              Link="Production\ESupportType.cs" />
     <Compile Include="..\SamSWAT.FireSupport\Unity\FireSupportRequestOrigin.cs"
@@ -150,5 +154,108 @@
              Link="Production\ExtractionTimingPolicy.cs" />
     <Compile Include="..\SamSWAT.FireSupport\Unity\ExtractionCountdownClock.cs"
              Link="Production\ExtractionCountdownClock.cs" />
+    <!-- The hoist pickup: its numbers and rules, and its sounds (no Unity types). -->
+    <Compile Include="..\SamSWAT.FireSupport\Unity\Hoist\HoistPolicy.cs"
+             Link="Production\HoistPolicy.cs" />
+    <Compile Include="..\SamSWAT.FireSupport\Unity\Hoist\HoistAudioMath.cs"
+             Link="Production\HoistAudioMath.cs" />
+    <!-- The hoist rider's harnessed pose and the Fulton body solver it runs on (pure System.Numerics). -->
+    <Compile Include="..\SamSWAT.FireSupport\Unity\Hoist\HoistBodyPose.cs"
+             Link="Production\HoistBodyPose.cs" />
+    <!-- The v2 hanging pose (balanced under the hook) and its motion (sway, turn, slack limbs), next to the original. -->
+    <Compile Include="..\SamSWAT.FireSupport\Unity\Hoist\HoistBodyPoseV2.cs"
+             Link="Production\HoistBodyPoseV2.cs" />
+    <Compile Include="..\SamSWAT.FireSupport\Unity\Hoist\HoistGunHold.cs"
+             Link="Production\HoistGunHold.cs" />
+    <Compile Include="..\SamSWAT.FireSupport\Unity\Hoist\HoistBodyMotionV2.cs"
+             Link="Production\HoistBodyMotionV2.cs" />
+    <Compile Include="..\SamSWAT.FireSupport\Unity\Hoist\HoistHarnessConformV2.cs"
+             Link="Production\HoistHarnessConformV2.cs" />
+    <Compile Include="..\SamSWAT.FireSupport\Unity\Hoist\HoistClipOn.cs"
+             Link="Production\HoistClipOn.cs" />
+    <!-- The helicopter rotor wash: strength from height, dust ring, ground kind, puff sprite (no Unity types). -->
+    <Compile Include="..\SamSWAT.FireSupport\Unity\Vehicles\RotorWashMath.cs"
+             Link="Production\RotorWashMath.cs" />
+
+    <!-- The Fulton card's text when the TSC Fulton add-on is missing (TSC side, no game types). -->
+    <Compile Include="..\SamSWAT.FireSupport\Unity\FultonAddonMessages.cs"
+             Link="Production\FultonAddonMessages.cs" />
+
+    <!-- Dependency-free Fulton seams from the TSC Fulton add-on: timing, flight plan and settlement rules. -->
+    <Compile Include="..\Tylevo.TacticalServicesControl.Fulton\Fulton\FultonTimingPolicy.cs"
+             Link="Production\FultonTimingPolicy.cs" />
+    <Compile Include="..\Tylevo.TacticalServicesControl.Fulton\Fulton\FultonFlightPlanner.cs"
+             Link="Production\FultonFlightPlanner.cs" />
+    <Compile Include="..\Tylevo.TacticalServicesControl.Fulton\Fulton\FultonLifecycle.cs"
+             Link="Production\FultonLifecycle.cs" />
+    <Compile Include="..\Tylevo.TacticalServicesControl.Fulton\Fulton\FultonDropPlanner.cs"
+             Link="Production\FultonDropPlanner.cs" />
+    <Compile Include="..\Tylevo.TacticalServicesControl.Fulton\Fulton\FultonAirframe.cs"
+             Link="Production\FultonAirframe.cs" />
+    <Compile Include="..\Tylevo.TacticalServicesControl.Fulton\Fulton\FultonIngress.cs"
+             Link="Production\FultonIngress.cs" />
+    <Compile Include="..\Tylevo.TacticalServicesControl.Fulton\Fulton\FultonBalloonDeployment.cs"
+             Link="Production\FultonBalloonDeployment.cs" />
+    <Compile Include="..\Tylevo.TacticalServicesControl.Fulton\Fulton\FultonLineTail.cs"
+             Link="Production\FultonLineTail.cs" />
+    <Compile Include="..\Tylevo.TacticalServicesControl.Fulton\Fulton\FultonAircraftEffects.cs"
+             Link="Production\FultonAircraftEffects.cs" />
+    <Compile Include="..\Tylevo.TacticalServicesControl.Fulton\Fulton\FultonAudioMath.cs"
+             Link="Production\FultonAudioMath.cs" />
+    <Compile Include="..\Tylevo.TacticalServicesControl.Fulton\Fulton\FultonFlightPath.cs"
+             Link="Production\FultonFlightPath.cs" />
+    <Compile Include="..\Tylevo.TacticalServicesControl.Fulton\Fulton\FultonGoAroundPlanner.cs"
+             Link="Production\FultonGoAroundPlanner.cs" />
+    <Compile Include="..\Tylevo.TacticalServicesControl.Fulton\Fulton\FultonWindMath.cs"
+             Link="Production\FultonWindMath.cs" />
+    <Compile Include="..\Tylevo.TacticalServicesControl.Fulton\Fulton\FultonCallouts.cs"
+             Link="Production\FultonCallouts.cs" />
+    <Compile Include="..\Tylevo.TacticalServicesControl.Fulton\Fulton\FultonHudFade.cs"
+             Link="Production\FultonHudFade.cs" />
+    <Compile Include="..\Tylevo.TacticalServicesControl.Fulton\Fulton\FultonDangle.cs"
+             Link="Production\FultonDangle.cs" />
+    <!-- Round 10: the body on the line on EFT's own skeleton, and the harness's fit over the gear. -->
+    <Compile Include="..\SamSWAT.FireSupport\Unity\Fulton\FultonSkeleton.cs"
+             Link="Production\FultonSkeleton.cs" />
+    <Compile Include="..\SamSWAT.FireSupport\Unity\Fulton\FultonBodyPose.cs"
+             Link="Production\FultonBodyPose.cs" />
+    <Compile Include="..\SamSWAT.FireSupport\Unity\Fulton\FultonBodyMath.cs"
+             Link="Production\FultonBodyMath.cs" />
+    <!-- The hoist harness's fit over the gear (the Fulton chest harness's rules, and the waist belt and leg loops). -->
+    <Compile Include="..\SamSWAT.FireSupport\Unity\Hoist\HoistBandFit.cs"
+             Link="Production\HoistBandFit.cs" />
+    <Compile Include="..\SamSWAT.FireSupport\Unity\Fulton\FultonHarnessFit.cs"
+             Link="Production\FultonHarnessFit.cs" />
+
+    <!-- The EXO-7 tablet in place of the Uplink's old phone body: file reader and fit (no Unity types). -->
+    <Compile Include="..\SamSWAT.FireSupport\Unity\UplinkTabletData.cs"
+             Link="Production\UplinkTabletData.cs" />
+    <Compile Include="..\SamSWAT.FireSupport\Unity\UplinkTabletFit.cs"
+             Link="Production\UplinkTabletFit.cs" />
+    <!-- The arm tablet (step 2): strap file reader and the fit on the forearm (no Unity types). -->
+    <Compile Include="..\SamSWAT.FireSupport\Unity\UplinkStrapData.cs"
+             Link="Production\UplinkStrapData.cs" />
+    <Compile Include="..\SamSWAT.FireSupport\Unity\UplinkArmFit.cs"
+             Link="Production\UplinkArmFit.cs" />
+    <Compile Include="..\SamSWAT.FireSupport\Unity\UplinkWristMath.cs"
+             Link="Production\UplinkWristMath.cs" />
+    <!-- The development trigger's hotkey rule, and which other hotkeys a press can set off. -->
+    <Compile Include="..\Tylevo.TacticalServicesControl.Fulton\Fulton\FultonHotkeyRules.cs"
+             Link="Production\FultonHotkeyRules.cs" />
+    <!-- The development follow camera's placement. -->
+    <Compile Include="..\Tylevo.TacticalServicesControl.Fulton\Fulton\FultonFollowView.cs"
+             Link="Production\FultonFollowView.cs" />
+    <!-- Round 11: the suit-up at the kit (the harness's hinges, the choreography, when it runs). -->
+    <Compile Include="..\Tylevo.TacticalServicesControl.Fulton\Fulton\FultonHarnessRig.cs"
+             Link="Production\FultonHarnessRig.cs" />
+    <Compile Include="..\Tylevo.TacticalServicesControl.Fulton\Fulton\FultonDonning.cs"
+             Link="Production\FultonDonning.cs" />
+    <Compile Include="..\Tylevo.TacticalServicesControl.Fulton\Fulton\FultonKitMotions.cs"
+             Link="Production\FultonKitMotions.cs" />
+    <Compile Include="..\Tylevo.TacticalServicesControl.Fulton\Fulton\FultonSuitUpPolicy.cs"
+             Link="Production\FultonSuitUpPolicy.cs" />
+    <!-- Round 12: the aircraft camera (the feed from the pickup aircraft, for recording). -->
+    <Compile Include="..\Tylevo.TacticalServicesControl.Fulton\Fulton\FultonAircraftCameraPolicy.cs"
+             Link="Production\FultonAircraftCameraPolicy.cs" />
   </ItemGroup>
 </Project>

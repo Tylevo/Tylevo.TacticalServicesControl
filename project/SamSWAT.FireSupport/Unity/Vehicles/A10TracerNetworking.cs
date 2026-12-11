@@ -16,8 +16,6 @@ public static class A10TracerNetworking
 
 	private static int s_nextBurstId;
 	private static readonly object s_predictionGate = new();
-	private static readonly Dictionary<string, int> s_localPredictions = new(StringComparer.Ordinal);
-	private static readonly HashSet<string> s_confirmedBursts = new(StringComparer.Ordinal);
 	private static readonly Dictionary<string, float> s_clientVisualFireStartTimes = new(StringComparer.Ordinal);
 	private static readonly Dictionary<string, List<PendingTracerBurst>> s_pendingHostBursts = new(StringComparer.Ordinal);
 
@@ -33,8 +31,6 @@ public static class A10TracerNetworking
 		{
 			lock (s_predictionGate)
 			{
-				s_localPredictions.Clear();
-				s_confirmedBursts.Clear();
 				s_clientVisualFireStartTimes.Clear();
 				s_pendingHostBursts.Clear();
 			}
@@ -58,23 +54,6 @@ public static class A10TracerNetworking
 	{
 		TracerBurstCreatedHandler handler = TracerBurstCreated;
 		handler?.Invoke(burst);
-	}
-
-	public static void TrackLocalVisualPrediction(string supportRequestId, ESupportType supportType, int visualSeed, int passIndex, Vector3 centerPosition, CancellationToken cancellationToken)
-	{
-		if (supportType != ESupportType.Strafe)
-		{
-			return;
-		}
-
-		string key = BuildBurstKey(supportRequestId, visualSeed, passIndex);
-		lock (s_predictionGate)
-		{
-			s_localPredictions[key] = s_localPredictions.TryGetValue(key, out int count) ? count + 1 : 1;
-			s_confirmedBursts.Remove(key);
-		}
-
-		WatchLocalPredictionAsync(key, supportRequestId, visualSeed, passIndex, centerPosition, cancellationToken).Forget();
 	}
 
 	public static void MarkClientVisualPassStarted(string supportRequestId, int visualSeed, int passIndex, CancellationToken cancellationToken)
@@ -160,13 +139,6 @@ public static class A10TracerNetworking
 
 	public static void MarkHostBurstReceived(string supportRequestId, int visualSeed, int passIndex, int segmentCount, bool spawnImpactEffects = false)
 	{
-		string key = BuildBurstKey(supportRequestId, visualSeed, passIndex);
-		lock (s_predictionGate)
-		{
-			s_confirmedBursts.Add(key);
-			s_localPredictions.Remove(key);
-		}
-
 		FireSupportPlugin.LogSource?.LogInfo(
 			$"TSC A-10 tracer burst received role={CurrentAuthorityRole} requestId={A10AuthorityDiagnostics.ShortId(supportRequestId)} pass={passIndex} seed={visualSeed} segments={segmentCount} spawnImpactEffects={spawnImpactEffects}");
 	}
@@ -215,39 +187,6 @@ public static class A10TracerNetworking
 		catch (Exception ex)
 		{
 			FireSupportPlugin.LogSource?.LogWarning($"TSC A-10 queued tracer fallback failed. {ex.Message}");
-		}
-	}
-
-	private static async UniTaskVoid WatchLocalPredictionAsync(string key, string supportRequestId, int visualSeed, int passIndex, Vector3 centerPosition, CancellationToken cancellationToken)
-	{
-		try
-		{
-			await UniTask.WaitForSeconds(ClientVisualFireDelaySeconds, cancellationToken: cancellationToken);
-			lock (s_predictionGate)
-			{
-				if (s_confirmedBursts.Contains(key) || !s_localPredictions.Remove(key))
-				{
-					return;
-				}
-			}
-
-			string message = "TSC A-10 warning: local visual played but no host authoritative A-10 burst was received. Damage may not have executed on host/headless.";
-			FireSupportPlugin.LogSource?.LogWarning(
-				$"{message} requestId={A10AuthorityDiagnostics.ShortId(supportRequestId)} pass={passIndex} seed={visualSeed} center={A10AuthorityDiagnostics.FormatVector(centerPosition)}");
-			try
-			{
-				NotificationManager.DisplayWarningNotification(message, ENotificationDurationType.Long);
-			}
-			catch
-			{
-			}
-		}
-		catch (OperationCanceledException)
-		{
-		}
-		catch (Exception ex)
-		{
-			FireSupportPlugin.LogSource?.LogWarning($"TSC A-10 local prediction monitor failed. {ex.Message}");
 		}
 	}
 

@@ -9,6 +9,9 @@ internal static class PilotTraderSourceContractTests
 	private const string OfferId = "66f51f3a0000000000000a02";
 	private const string RoubleId = "5449016a4bdc2d6f028b456f";
 	private const string PortraitPath = "assets/traders/uh60-pilot.png";
+	private const string WristUplinkId = "66f51f3a0000000000000a06";
+	private const string WristOfferId = "66f51f3a0000000000000a07";
+	private const string WristOfferFile = "pilot_wrist_uplink.json";
 
 	[RegressionTest]
 	private static void UplinkOfferMovesToPilotWithoutChangingPurchaseTerms()
@@ -17,12 +20,26 @@ internal static class PilotTraderSourceContractTests
 		string[] files = Directory.GetFiles(directory, "*", SearchOption.TopDirectoryOnly)
 			.Where(path => Path.GetExtension(path) is ".json" or ".jsonc")
 			.ToArray();
-		AssertEx.Equal(1, files.Length,
-			"The Uplink must have one imported offer; an extra assort file can duplicate it on overlay upgrades.");
-		AssertEx.Equal("jaeger_uav_uplink.json", Path.GetFileName(files[0]),
+		AssertEx.Equal(2, files.Length,
+			"The Uplink offer file and the wrist Uplink offer file only; an extra assort file can duplicate offers on overlay upgrades.");
+		AssertEx.True(files.Any(path => Path.GetFileName(path) == WristOfferFile),
+			"The wrist Uplink's offer has its own file, so an install adds it without changing the main shop file.");
+		AssertEx.False(files.Any(path => Path.GetFileName(path) == "pilot_fulton_kit.json"),
+			"The Fulton kit's offer ships with the TSC Fulton add-on, not with TSC.");
+		string[] offerIds = files.SelectMany(path =>
+		{
+			using JsonDocument each = JsonDocument.Parse(File.ReadAllText(path));
+			return each.RootElement.EnumerateObject()
+				.SelectMany(trader => trader.Value.GetProperty("items").EnumerateArray()
+					.Select(entry => entry.GetProperty("_id").GetString() ?? string.Empty))
+				.ToArray();
+		}).ToArray();
+		AssertEx.Equal(offerIds.Length, offerIds.Distinct().Count(), "no offer id is in two assort files");
+		string mainFile = files.SingleOrDefault(path => Path.GetFileName(path) == "jaeger_uav_uplink.json") ?? string.Empty;
+		AssertEx.True(mainFile.Length > 0,
 			"Keep the existing installed filename so an overlay replaces the old Jaeger assignment.");
 
-		using JsonDocument document = JsonDocument.Parse(File.ReadAllText(files[0]));
+		using JsonDocument document = JsonDocument.Parse(File.ReadAllText(mainFile));
 		JsonProperty[] traders = document.RootElement.EnumerateObject().ToArray();
 		AssertEx.Equal(1, traders.Length);
 		AssertEx.Equal(PilotId, traders[0].Name);
@@ -73,6 +90,44 @@ internal static class PilotTraderSourceContractTests
 		using JsonDocument templates = JsonDocument.Parse(Read(ServerRoot + "CopyToOutput/db/CustomItems/RaidOpsUavDevice.json"));
 		AssertEx.True(templates.RootElement.TryGetProperty(UplinkId, out _),
 			"The imported offer must reference the actual registered Uplink template.");
+	}
+
+	[RegressionTest]
+	private static void WristUplinkIsItsOwnSpecialSlotItemAndTradesForAnUplink()
+	{
+		using JsonDocument templates = JsonDocument.Parse(Read(ServerRoot + "CopyToOutput/db/CustomItems/TscWristUplink.json"));
+		JsonElement wrist = templates.RootElement.GetProperty(WristUplinkId);
+		AssertEx.Equal(1, templates.RootElement.EnumerateObject().Count());
+		AssertEx.Equal("66f51f3a0000000000000a00", wrist.GetProperty("parentId").GetString(),
+			"The wrist Uplink has the Uplink's parent, so the client makes it a UavDeviceItem.");
+		AssertEx.False(wrist.TryGetProperty("addtoInventorySlots", out _), "The wrist Uplink goes in a special slot, not in an equipment slot.");
+		AssertEx.True(wrist.GetProperty("addtoSpecialSlots").GetBoolean(), "The wrist Uplink goes in a special slot, like the hand-held Uplink.");
+		AssertEx.Contains("Only one TSC device can be in your special slots.",
+			wrist.GetProperty("locales").GetProperty("en").GetProperty("description").GetString() ?? string.Empty);
+		JsonElement properties = wrist.GetProperty("overrideProperties");
+		AssertEx.Equal("raidops/uav_uplink_container.bundle", properties.GetProperty("UsePrefab").GetProperty("path").GetString(),
+			"The wrist Uplink uses the Uplink's hands model, which the tablet replaces.");
+		AssertEx.Equal("TerraGroup TSC Wrist Uplink", wrist.GetProperty("locales").GetProperty("en").GetProperty("name").GetString());
+
+		using JsonDocument uplinkTemplates = JsonDocument.Parse(Read(ServerRoot + "CopyToOutput/db/CustomItems/RaidOpsUavDevice.json"));
+		AssertEx.False(uplinkTemplates.RootElement.TryGetProperty(WristUplinkId, out _), "Each item has one file.");
+
+		using JsonDocument offers = JsonDocument.Parse(Read(ServerRoot + "CopyToOutput/db/CustomAssortSchemes/" + WristOfferFile));
+		JsonProperty trader = offers.RootElement.EnumerateObject().Single();
+		AssertEx.Equal(PilotId, trader.Name);
+		JsonElement item = trader.Value.GetProperty("items").EnumerateArray().Single();
+		AssertEx.Equal(WristOfferId, item.GetProperty("_id").GetString());
+		AssertEx.Equal(WristUplinkId, item.GetProperty("_tpl").GetString());
+		AssertEx.Equal("hideout", item.GetProperty("parentId").GetString());
+		JsonElement[] payment = trader.Value.GetProperty("barter_scheme").GetProperty(WristOfferId).EnumerateArray().Single().EnumerateArray().ToArray();
+		AssertEx.Equal(2, payment.Length);
+		AssertEx.True(payment.Any(part => part.GetProperty("_tpl").GetString() == UplinkId && part.GetProperty("count").GetInt32() == 1),
+			"The wrist Uplink costs one TSC Uplink, so the Uplink's quest gate also gates the wrist Uplink.");
+		AssertEx.True(payment.Any(part => part.GetProperty("_tpl").GetString() == RoubleId && part.GetProperty("count").GetInt32() > 0));
+		AssertEx.Equal(1, trader.Value.GetProperty("loyal_level_items").GetProperty(WristOfferId).GetInt32());
+
+		string constants = Read("project/SamSWAT.FireSupport/Unity/UavDeviceConstants.cs");
+		AssertEx.Contains($"UavWristDeviceTpl = \"{WristUplinkId}\"", constants);
 	}
 
 	[RegressionTest]

@@ -247,6 +247,13 @@ public sealed class UavDeviceController : Player.UsableItemController, IQuickUse
 
 			BindTapAudio(weaponPrefab);
 
+			// The EXO-7 tablet in place of the old phone body (setting "Uplink model"). It must come before
+			// StartPhoneScreen, which reads the picture rectangle, and before the upright raise, which hides
+			// every renderer that the prefab has at that time.
+			UplinkTabletModel.Apply(
+				PhoneAnimator != null ? PhoneAnimator.transform : weaponPrefab.transform,
+				UplinkTabletModel.WantTabletFor(Item));
+
 			if (LaunchMode == UavPhoneLaunchMode.InternalUavActivation)
 			{
 				TscDiagnostics.LogPhone("TSC Uplink authorization phone session skipped for internal activation launch mode.");
@@ -284,21 +291,18 @@ public sealed class UavDeviceController : Player.UsableItemController, IQuickUse
 				return;
 			}
 
-			if (FireSupportPayment.GetActivePaymentMode() != PaymentMode.DirectRadial)
+			if (PhoneAnimator == null)
 			{
-				if (PhoneAnimator == null)
+				FireSupportPlugin.LogSource.LogWarning("TerraGroup phone authorization deferred: phone animator was null.");
+				if (LaunchMode == UavPhoneLaunchMode.ManualAuthorization)
 				{
-					FireSupportPlugin.LogSource.LogWarning("TerraGroup phone authorization deferred: phone animator was null.");
-					if (LaunchMode == UavPhoneLaunchMode.ManualAuthorization)
-					{
-						NotifyAuthorizationFinished(success: false);
-					}
+					NotifyAuthorizationFinished(success: false);
 				}
-				else
-				{
-					StartPhoneScreen(weaponPrefab, TerraGroupPhoneState.Home, "ManualAuthorizationBoot");
-					StartCoroutine(StartAuthorizationSessionWhenIdle(weaponPrefab));
-				}
+			}
+			else
+			{
+				StartPhoneScreen(weaponPrefab, TerraGroupPhoneState.Home, "ManualAuthorizationBoot");
+				StartCoroutine(StartAuthorizationSessionWhenIdle(weaponPrefab));
 			}
 		}
 		catch (System.Exception ex)
@@ -762,8 +766,8 @@ public sealed class UavDeviceController : Player.UsableItemController, IQuickUse
 			case PhonePointerActionKind.SelectService when _phoneState == TerraGroupPhoneState.ServiceCategory:
 				// Locked rows remain inspectable; proceeding and payment still
 				// require the current service to be enabled.
-				if (FireSupportDeploymentSelection.GetRadialSupportType(action.SupportType) != ESupportType.None &&
-				    FireSupportDeploymentSelection.GetRadialSupportType(action.SupportType) == FireSupportDeploymentSelection.GetRadialSupportType(_selectedSupportType))
+				if (FireSupportDeploymentSelection.GetServiceFamily(action.SupportType) != ESupportType.None &&
+				    FireSupportDeploymentSelection.GetServiceFamily(action.SupportType) == FireSupportDeploymentSelection.GetServiceFamily(_selectedSupportType))
 				{
 					PlayTap(0.05f);
 					SelectSupportType(action.SupportType);
@@ -2218,13 +2222,14 @@ public sealed class UavDeviceController : Player.UsableItemController, IQuickUse
 		bool onePressed = Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1);
 		bool twoPressed = Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2);
 		bool threePressed = Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3);
+		bool fourPressed = Input.GetKeyDown(KeyCode.Alpha4) || Input.GetKeyDown(KeyCode.Keypad4);
 
 		if (_phoneState == TerraGroupPhoneState.ServiceCategory)
 		{
 			if (onePressed)
 			{
 				Input.ResetInputAxes();
-				ESupportType baseSupportType = FireSupportDeploymentSelection.GetRadialSupportType(_selectedSupportType);
+				ESupportType baseSupportType = FireSupportDeploymentSelection.GetServiceFamily(_selectedSupportType);
 				if (baseSupportType != ESupportType.None)
 				{
 					SelectSupportType(baseSupportType);
@@ -2237,7 +2242,7 @@ public sealed class UavDeviceController : Player.UsableItemController, IQuickUse
 
 			if (twoPressed)
 			{
-				ESupportType variantSupportType = FireSupportDeploymentSelection.GetRadialSupportType(_selectedSupportType) switch
+				ESupportType variantSupportType = FireSupportDeploymentSelection.GetServiceFamily(_selectedSupportType) switch
 				{
 					ESupportType.Extract => ESupportType.PriorityExfil,
 					ESupportType.Strafe => ESupportType.DoubleStrafe,
@@ -2266,7 +2271,32 @@ public sealed class UavDeviceController : Player.UsableItemController, IQuickUse
 				return true;
 			}
 
-			if (twoPressed || threePressed)
+			// Fire support has a third card (the mortar strike). The helicopter family has a
+			// third (the covered extraction) and a fourth (the Fulton pickup).
+			ESupportType extraSupportType = FireSupportDeploymentSelection.GetServiceFamily(_selectedSupportType) switch
+			{
+				ESupportType.Strafe when threePressed => ESupportType.Mortar,
+				ESupportType.Extract when threePressed => ESupportType.Escort,
+				ESupportType.Extract when fourPressed && Integration.FultonBridge.IsInstalled => ESupportType.Fulton,
+				_ => ESupportType.None
+			};
+			if (extraSupportType != ESupportType.None)
+			{
+				Input.ResetInputAxes();
+				if (!FireSupportServiceAvailability.IsServiceEnabled(extraSupportType))
+				{
+					TscDiagnostics.LogPhone($"TSC phone blocked disabled service card shortcut: {extraSupportType}.");
+					FireSupportPayment.NotifyServiceUnavailable(extraSupportType);
+					return true;
+				}
+
+				PlayTap(0.05f);
+				SelectSupportType(extraSupportType);
+				ShowPhoneState(TerraGroupPhoneState.RotateToConfirm);
+				return true;
+			}
+
+			if (twoPressed || threePressed || fourPressed)
 			{
 				Input.ResetInputAxes();
 				TscDiagnostics.LogPhone("TSC phone ignored locked/offline service card shortcut.");
@@ -2555,7 +2585,6 @@ public sealed class UavDeviceController : Player.UsableItemController, IQuickUse
 			if (success)
 			{
 				LogConfirmSequence("authorization granted", sequenceStartedAt);
-				FireSupportDeploymentSelection.Select(selectedSupportType);
 				if (openDesignationAfterPurchase)
 				{
 					NotificationManager.DisplayMessageNotification(
@@ -2812,7 +2841,6 @@ public sealed class UavDeviceController : Player.UsableItemController, IQuickUse
 
 	private void SelectSupportType(ESupportType supportType)
 	{
-		FireSupportDeploymentSelection.Select(supportType);
 		if (_selectedSupportType == supportType)
 		{
 			return;
@@ -3173,8 +3201,12 @@ public sealed class UavDeviceController : Player.UsableItemController, IQuickUse
 			float targetFov = s_phoneZoomOriginalFov;
 			if (!preserveRaidFov)
 			{
+				// The TSC Wrist Uplink has its own zoom (75 by default: the arm tablet reads well with little zoom).
+				bool wrist = UavDeviceConstants.IsWristUplink(Item);
+				float wristFov = PluginSettings.WristUplinkZoomFov?.Value ?? 75f;
 				_phoneZoomRaisedFov = PhoneZoomPolicy.GetRaisedFov(LaunchMode, s_phoneZoomOriginalFov,
-					PluginSettings.PhoneZoomFov?.Value ?? 45f, PluginSettings.PhoneDeployZoomFov?.Value ?? 45f);
+					wrist ? wristFov : PluginSettings.PhoneZoomFov?.Value ?? 45f,
+					wrist ? wristFov : PluginSettings.PhoneDeployZoomFov?.Value ?? 45f);
 				_phoneZoomSprintSuppressed = IsPurchasePhoneSprinting();
 				targetFov = _phoneZoomSprintSuppressed ? s_phoneZoomOriginalFov : _phoneZoomRaisedFov;
 				_phoneZoomApplied = true;

@@ -4,6 +4,7 @@ using EFT.Communications;
 using EFT.InputSystem;
 using EFT.UI;
 using EFT.UI.Gestures;
+using SamSWAT.FireSupport.ArysReloaded.Integration;
 using SamSWAT.FireSupport.ArysReloaded.Utils;
 using System;
 using System.Runtime.CompilerServices;
@@ -20,7 +21,6 @@ public class FireSupportController : UIInputNode
 	[NonSerialized] private FireSupportAudio _audio;
 	[NonSerialized] private FireSupportUI _ui;
 	[NonSerialized] private FireSupportSpotter _spotter;
-	[NonSerialized] private GesturesMenu _gesturesMenu;
 
 	[NonSerialized] private readonly FireSupportServiceMappings _services = new(new SupportTypeComparer());
 
@@ -94,7 +94,6 @@ public class FireSupportController : UIInputNode
 
 	private async UniTask Initialize(GesturesMenu gesturesMenu, int generation)
 	{
-		_gesturesMenu = gesturesMenu;
 		await FireSupportRuntime.EnsureInitialized();
 		ThrowIfCreationIsStale(generation);
 		_audio = FireSupportAudio.Instance;
@@ -127,6 +126,14 @@ public class FireSupportController : UIInputNode
 			PluginSettings.AmountOfStrafeRequests.Value,
 			ESupportType.DoubleStrafe);
 		_services[doubleStrafe.SupportType] = doubleStrafe;
+		var mortarStrike = new MortarStrikeService(
+			_spotter,
+			PluginSettings.AmountOfStrafeRequests.Value);
+		_services[mortarStrike.SupportType] = mortarStrike;
+		var helicopterEscort = new HelicopterEscortService(
+			_spotter,
+			PluginSettings.AmountOfExtractionRequests.Value);
+		_services[helicopterEscort.SupportType] = helicopterEscort;
 
 		var uavRecon = new UavReconService(
 			PluginSettings.AmountOfUavRequests.Value,
@@ -136,10 +143,15 @@ public class FireSupportController : UIInputNode
 			PluginSettings.AmountOfUavRequests.Value,
 			ESupportType.FocusedSweep);
 		_services[focusedSweep.SupportType] = focusedSweep;
+		// The Fulton Skyhook comes from the optional TSC Fulton add-on. Without it there is no
+		// Fulton service, and its card stays locked (FultonBridge.RestrictionReason).
+		if (FultonBridge.TryCreateService(out FireSupportService fulton))
+		{
+			_services[fulton.SupportType] = fulton;
+		}
 
 		FireSupportUI loadedUi =
 			await FireSupportUI.Load(
-				_services,
 				gesturesMenu,
 				destroyCancellationToken);
 		if (!IsCreationCurrent(generation))
@@ -149,7 +161,6 @@ public class FireSupportController : UIInputNode
 		}
 
 		_ui = loadedUi;
-		_ui.SupportRequested += OnSupportRequested;
 		_initialized = true;
 		FireSupportPlugin.LogSource.LogInfo("TSC fire-support controller ready.");
 	}
@@ -177,7 +188,6 @@ public class FireSupportController : UIInputNode
 
 		if (_ui != null)
 		{
-			_ui.SupportRequested -= OnSupportRequested;
 			_ui.Dispose();
 			_ui = null;
 		}
@@ -206,11 +216,6 @@ public class FireSupportController : UIInputNode
 	/// lifecycle, and waits for the phone hand-swap to settle before starting
 	/// the support flow, so it survives whichever restore path EFT takes.
 	/// </summary>
-	public void ScheduleDeployAfterHandsRestore(ESupportType supportType)
-	{
-		ScheduleDeployAfterHandsRestore(supportType, requirePrepaidAuthorization: false);
-	}
-
 	public void ScheduleDeployAfterHandsRestore(ESupportType supportType, bool requirePrepaidAuthorization)
 	{
 		FireSupportPlugin.LogSource.LogInfo($"TSC deploy scheduled: {supportType}.");
@@ -261,14 +266,8 @@ public class FireSupportController : UIInputNode
 
 	/// <summary>
 	/// Deploys an exact support type from the TSC Uplink deploy selector.
-	/// Unlike the radial path there is no base/variant resolution: the phone
-	/// already committed a specific authorization.
+	/// The phone already committed a specific authorization.
 	/// </summary>
-	public void RequestSupport(ESupportType supportType)
-	{
-		RequestSupport(supportType, requirePrepaidAuthorization: false);
-	}
-
 	public void RequestSupport(ESupportType supportType, bool requirePrepaidAuthorization)
 	{
 		try
@@ -306,7 +305,7 @@ public class FireSupportController : UIInputNode
 				return;
 			}
 
-			if (!FireSupportPayment.CanDeployFromRadial(supportType, notify: true))
+			if (!FireSupportPayment.CanDeploy(supportType, notify: true))
 			{
 				FireSupportPlugin.LogSource.LogInfo($"TSC deploy request blocked: payment gate for {supportType}.");
 				return;
@@ -317,53 +316,6 @@ public class FireSupportController : UIInputNode
 			// back out for the UAV activation animation.
 			UavDeviceActivationController.SuppressNextActivation();
 			service.PlanRequest(destroyCancellationToken, requirePrepaidAuthorization).Forget();
-		}
-		catch (OperationCanceledException) {}
-		catch (Exception ex)
-		{
-			FireSupportPlugin.LogSource.LogError(ex);
-		}
-	}
-
-	private void OnSupportRequested(ESupportType supportType)
-	{
-		try
-		{
-			if (!FireSupportServiceAvailability.IsServiceEnabled(supportType))
-			{
-				FireSupportPayment.NotifyServiceUnavailable(supportType);
-				return;
-			}
-
-			ESupportType requestedSupportType = supportType;
-			supportType = FireSupportDeploymentSelection.ResolveRadialRequest(
-				supportType,
-				_services,
-				type => FireSupportPayment.CanDeployFromRadial(type, notify: false));
-			if (requestedSupportType != supportType)
-			{
-				FireSupportPlugin.LogSource.LogInfo(
-					$"TSC radial support resolved requested={requestedSupportType} deployed={supportType}.");
-			}
-
-			if (!_services.TryGetValue(supportType, out IFireSupportService service))
-			{
-				throw new ArgumentException($"No service registered for support type {supportType}");
-			}
-
-			if (!service.IsRequestAvailable())
-			{
-				FireSupportPlugin.LogSource.LogWarning("Should not be able to reach this line, bad logic somewhere...");
-				return;
-			}
-
-			if (!FireSupportPayment.CanDeployFromRadial(supportType, notify: true))
-			{
-				return;
-			}
-
-			_gesturesMenu.Close();
-			service.PlanRequest(destroyCancellationToken).Forget();
 		}
 		catch (OperationCanceledException) {}
 		catch (Exception ex)

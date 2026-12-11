@@ -8,7 +8,7 @@ Install the same TSC version on:
 - Headless host, if used.
 - Every client.
 
-Use matching TSC 1.3.13 server, Core, and Fika components with service protocol 2.
+Use matching TSC 2.0.0 server, Core, and Fika components with service protocol 4.
 The existing Pilot Questline 1.3.12 add-on for SPT 4.1.5 remains compatible. Install the add-on
 only on the SPT server; it determines progression for every connected player.
 Clients use the same TSC files in both modes. Base access has no quest gate.
@@ -19,6 +19,12 @@ that has not completed the quest can still execute an unlocked player's
 request. Passengers do not need the introduction to board an authorized
 extraction. Permission tokens are profile-bound and are omitted from visual
 broadcasts. Refresh TSC state after a server restart if permission is stale.
+
+## Co-op mortar
+
+Install [Bring Back Artillery Strikes](https://sp-mod.com/index.php/mod/3182/bring-back-artillery-strikes) and [Harmony's Fika Sync add-on](https://sp-mod.com/index.php/addon/170/fika-sync-bring-back-artillery-strikes) on each Fika client and the headless host. Use one sync copy per installation.
+
+In the pre-release headless test on Fika 2.4.6, both players received the same mortar strike.
 
 ## Behavior
 

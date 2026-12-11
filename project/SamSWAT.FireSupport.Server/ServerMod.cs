@@ -39,6 +39,8 @@ public class ServerMod(
 	FireSupportServerConfigService fireSupportServerConfigService,
 	FireSupportUh60DeliveryService uh60DeliveryService,
 	FireSupportUh60TransferFeeService uh60TransferFeeService,
+	FultonKitOfferService fultonKitOffer,
+	FultonKitBundleService fultonKitBundle,
 	TscPilotQuestlinePolicy questlinePolicy,
 	TemplateTable templateTable,
 	TradersTable tradersTable,
@@ -56,6 +58,7 @@ public class ServerMod(
 		await wttCommon.CustomItemParentService.CreateCustomParents(assembly);
 		cancellationToken.ThrowIfCancellationRequested();
 		await wttCommon.CustomItemServiceExtended.CreateCustomItems(assembly);
+		await fultonKitBundle.RegisterIfPresent(pathToMod);
 		uplinkSpecialSlotService.ConfigurePocketTemplates();
 		customItemService.ApplyHackerModBundleCompatibility(pathToMod);
 		// Register the Pilot before WTT resolves the Uplink's trader ID.
@@ -77,6 +80,7 @@ public class ServerMod(
 		questlinePolicy.Activate();
 
 		fireSupportServerConfigService.Initialize(pathToMod);
+		fultonKitOffer.Initialize(fireSupportServerConfigService);
 		uh60TransferFeeService.Initialize(pathToMod);
 		AddCustomItems();
 	}

@@ -20,7 +20,7 @@ internal static class TscPilotQuestlinePolicyTests
 		AssertEx.True(policy.QuestlineRequired);
 		AssertEx.False(progression.HasUnlockedUplink(profile));
 		AssertEx.Throws<InvalidOperationException>(policy.Activate);
-		policy.Initialize(files.Root, "1.3.13", "4.1.5");
+		policy.Initialize(files.Root, PilotPolicyTestFixture.CurrentVersion, "4.1.5");
 		AssertEx.True(policy.IsInitialized);
 		AssertEx.True(policy.QuestlineRequired);
 		AssertEx.False(policy.IsActive);
@@ -49,7 +49,7 @@ internal static class TscPilotQuestlinePolicyTests
 	{
 		foreach ((string mainVersion, string addonVersion) in new[]
 		{
-			("1.3.12", "1.3.12"), ("1.3.13", "1.3.12"), ("1.3.13", "1.3.13")
+			("2.0.0", "2.0.0"), ("2.0.0", "1.3.12"), ("2.0.0", "1.3.13"), ("1.3.12", "1.3.12"), ("1.3.13", "1.3.12"), ("1.3.13", "1.3.13")
 		})
 		{
 			using var files = new AddonFiles();

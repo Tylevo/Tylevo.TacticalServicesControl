@@ -3,31 +3,38 @@ using SamSWAT.FireSupport.ArysReloaded.Unity;
 internal static class AuthorizationConsumePolicyTests
 {
 	[RegressionTest]
-	private static void NonpersistentDirectPaymentsAndTheirRefundsStillConsumeBaseRequests()
+	private static void NonpersistentAutoPurchasesAndTheirRefundsStillConsumeBaseRequests()
 	{
-		foreach (bool justPurchased in new[] { true, false })
+		AssertEx.True(AuthorizationConsumePolicy.ShouldConsumeBeforeCash(PaymentMode.PhoneAuthorizations, false,
+			false, consumePurchasedAuthorization: true, requirePrepaidAuthorization: false));
+		var use = new FireSupportAuthorizationUse
 		{
-			AssertEx.True(AuthorizationConsumePolicy.ShouldConsumeBeforeCash(PaymentMode.DirectRadial, false,
-				false, justPurchased, requirePrepaidAuthorization: false));
-			var use = new FireSupportAuthorizationUse
-			{
-				Ok = true, ConsumedAuthorization = true,
-				PurchasedForBaseRequest = AuthorizationConsumePolicy.PurchasedForBaseRequest(PaymentMode.DirectRadial,
-					false, justPurchased, requirePrepaidAuthorization: false)
-			};
-			AssertEx.True(use.ConsumesBaseRequest);
-			AssertEx.True(use.ConsumedAuthorization, "The refundable paid credit must remain attached to the use.");
-		}
-		AssertEx.True(AuthorizationConsumePolicy.PurchasedForBaseRequest(PaymentMode.Hybrid, false, true, false));
+			Ok = true, ConsumedAuthorization = true,
+			PurchasedForBaseRequest = AuthorizationConsumePolicy.PurchasedForBaseRequest(PaymentMode.PhoneAuthorizations,
+				false, consumePurchasedAuthorization: true, requirePrepaidAuthorization: false)
+		};
+		AssertEx.True(use.ConsumesBaseRequest);
+		AssertEx.True(use.ConsumedAuthorization, "The refundable paid credit must remain attached to the use.");
 		foreach (PaymentMode mode in Enum.GetValues<PaymentMode>())
 		{
 			AssertEx.False(AuthorizationConsumePolicy.PurchasedForBaseRequest(mode, false, false, true));
 			AssertEx.False(AuthorizationConsumePolicy.PurchasedForBaseRequest(mode, true, true, false));
+			AssertEx.False(AuthorizationConsumePolicy.PurchasedForBaseRequest(mode, false, false, false),
+				"Only an automatic purchase is tied to the base request; the retired DirectRadial rule is gone.");
 		}
 	}
 
 	[RegressionTest]
-	private static void PrepaidPhoneRequestsConsumeCreditsInEveryModeEvenWhenHybridPrefersCash()
+	private static void PhoneAuthorizationsIsTheOnlyPaymentModeAndKeepsItsWireValue()
+	{
+		AssertEx.Equal(1, Enum.GetValues<PaymentMode>().Length);
+		AssertEx.Equal(1, (int)PaymentMode.PhoneAuthorizations);
+		AssertEx.False(Enum.IsDefined(typeof(PaymentMode), 0), "0 was the retired DirectRadial mode.");
+		AssertEx.False(Enum.IsDefined(typeof(PaymentMode), 2), "2 was the retired Hybrid mode.");
+	}
+
+	[RegressionTest]
+	private static void PrepaidPhoneRequestsAlwaysConsumeCredits()
 	{
 		foreach (PaymentMode mode in Enum.GetValues<PaymentMode>())
 		foreach (bool persistence in new[] { true, false })
@@ -36,8 +43,9 @@ internal static class AuthorizationConsumePolicyTests
 			AssertEx.True(AuthorizationConsumePolicy.ShouldConsumeBeforeCash(mode, persistence,
 				spendCreditsFirst, consumePurchasedAuthorization: false, requirePrepaidAuthorization: true));
 		}
-		AssertEx.False(AuthorizationConsumePolicy.ShouldConsumeBeforeCash(PaymentMode.Hybrid, true,
-			false, consumePurchasedAuthorization: false, requirePrepaidAuthorization: false));
+		AssertEx.True(AuthorizationConsumePolicy.ShouldConsumeBeforeCash(PaymentMode.PhoneAuthorizations, true,
+			false, consumePurchasedAuthorization: false, requirePrepaidAuthorization: false),
+			"Phone payments use a held authorization even when persistent purchases prefer cash.");
 	}
 
 	[RegressionTest]
@@ -136,7 +144,7 @@ internal static class AuthorizationConsumePolicyTests
 	[RegressionTest]
 	private static void RefundedCashRequestsKeepTheirBudgetCostAcrossRepeatedRetries()
 	{
-		foreach (PaymentMode mode in new[] { PaymentMode.DirectRadial, PaymentMode.Hybrid })
+		foreach (PaymentMode mode in new[] { PaymentMode.PhoneAuthorizations })
 		{
 			var local = new Dictionary<ESupportType, int> { [ESupportType.Uav] = 1 };
 			var server = new Dictionary<ESupportType, int>();
@@ -176,7 +184,7 @@ internal static class AuthorizationConsumePolicyTests
 		var refunds = new Dictionary<ESupportType, int>();
 		AuthorizationConsumePolicy.RefundLocal(local, refunds, ESupportType.Extract, purchasedForBaseRequest: true);
 		AuthorizationConsumePolicy.RefundLocal(local, refunds, ESupportType.Extract, purchasedForBaseRequest: false);
-		foreach (PaymentMode mode in new[] { PaymentMode.Hybrid, PaymentMode.PhoneAuthorizations })
+		foreach (PaymentMode mode in new[] { PaymentMode.PhoneAuthorizations })
 		{
 			AssertEx.True(AuthorizationConsumePolicy.HasRequestBudget(mode, 0, true, true));
 			AssertEx.False(AuthorizationConsumePolicy.HasRequestBudget(mode, 0, true, false),

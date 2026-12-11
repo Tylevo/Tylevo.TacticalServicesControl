@@ -8,8 +8,9 @@ namespace SamSWAT.FireSupport.ArysReloaded.Unity;
 
 /// <summary>
 /// Shared request, payment, and dispatch lifecycle for UH-60 services.
-/// Product-specific behavior belongs to the concrete extraction and cargo
-/// services rather than being selected inside an extraction service.
+/// Product-specific behavior belongs to the concrete extraction, cargo and
+/// covered extraction services rather than being selected inside an
+/// extraction service.
 /// </summary>
 public abstract class HelicopterDispatchService : FireSupportService
 {
@@ -27,6 +28,13 @@ public abstract class HelicopterDispatchService : FireSupportService
 		CancellationToken cancellationToken,
 		bool requirePrepaidAuthorization)
 	{
+		// A service that cannot fly now stops before the player marks the
+		// pickup point. The service shows its own notice; nothing is charged.
+		if (!CanStartPlanning())
+		{
+			return;
+		}
+
 		SetLocationResult locationResult =
 			await _spotter.SetLocation(checkSpace: true, cancellationToken);
 
@@ -36,6 +44,12 @@ public abstract class HelicopterDispatchService : FireSupportService
 		}
 
 		await _spotter.ConfirmLocation(cancellationToken);
+		// The raid can change while the player marks. Check again before payment.
+		if (!CanStartPlanning())
+		{
+			return;
+		}
+
 		FireSupportAuthorizationUse authorizationUse =
 			await FireSupportPayment.TryPayForDeploymentAsync(SupportType, requirePrepaidAuthorization);
 		if (!authorizationUse.Ok)
@@ -51,6 +65,31 @@ public abstract class HelicopterDispatchService : FireSupportService
 	}
 
 	protected virtual void PlayRequestAcknowledgement()
+	{
+	}
+
+	/// <summary>
+	/// False stops the request before the player marks or pays. The service
+	/// shows the reason to the player itself.
+	/// </summary>
+	protected virtual bool CanStartPlanning()
+	{
+		return true;
+	}
+
+	/// <summary>
+	/// False keeps the request on this PC: it is never sent over the Fika
+	/// network, and this PC starts the helicopter itself.
+	/// </summary>
+	protected virtual bool SendOverFikaNetwork => true;
+
+	/// <summary>Called once after the helicopter started and the payment was kept.</summary>
+	protected virtual void OnDispatchAccepted()
+	{
+	}
+
+	/// <summary>Called after a dispatch that did not start was refunded.</summary>
+	protected virtual void OnDispatchFailed(FireSupportNetworkRequestResult result)
 	{
 	}
 
@@ -91,15 +130,16 @@ public abstract class HelicopterDispatchService : FireSupportService
 			string supportRequestId =
 				BuildDispatchRequestId(authorizationUse);
 			bool playLocalArrivalAudio = false;
-			FireSupportNetworkRequestResult dispatchResult =
-				await FireSupportNetworking.TryHandleSupportRequestAsync(
+			FireSupportNetworkRequestResult dispatchResult = SendOverFikaNetwork
+				? await FireSupportNetworking.TryHandleSupportRequestAsync(
 					effectiveSupportType,
 					position,
 					Vector3.zero,
 					randomEulerAngles,
 					cancellationToken,
 					supportRequestId: supportRequestId,
-					helicopterTimingSnapshot: timingSnapshot);
+					helicopterTimingSnapshot: timingSnapshot)
+				: FireSupportNetworkRequestResult.NotHandled("LocalOnlyService");
 			if (!dispatchResult.Handled)
 			{
 				if (cancellationToken.IsCancellationRequested)
@@ -143,6 +183,7 @@ public abstract class HelicopterDispatchService : FireSupportService
 
 			accepted = true;
 			FireSupportPayment.CommitConsumedAuthorization(authorizationUse);
+			NotifyDispatchAccepted();
 			if (playLocalArrivalAudio)
 			{
 				TryPlayHeliArrivalAudio();
@@ -213,6 +254,34 @@ public abstract class HelicopterDispatchService : FireSupportService
 		FireSupportController.Instance?.CanCallSupport(true);
 		FireSupportPlugin.LogSource.LogWarning(
 			$"UH-60 dispatch did not start. state={result.State}, reason={result.Reason}, requestId={authorizationUse.RequestId}.");
+		NotifyDispatchFailed(result);
+	}
+
+	private void NotifyDispatchAccepted()
+	{
+		try
+		{
+			OnDispatchAccepted();
+		}
+		catch (Exception ex)
+		{
+			// The helicopter already started. A notice failure cannot cancel it.
+			FireSupportPlugin.LogSource?.LogWarning(
+				$"UH-60 dispatch notice failed after acceptance. {ex.Message}");
+		}
+	}
+
+	private void NotifyDispatchFailed(FireSupportNetworkRequestResult result)
+	{
+		try
+		{
+			OnDispatchFailed(result);
+		}
+		catch (Exception ex)
+		{
+			FireSupportPlugin.LogSource?.LogWarning(
+				$"UH-60 dispatch failure notice failed. {ex.Message}");
+		}
 	}
 
 	private static string BuildDispatchRequestId(

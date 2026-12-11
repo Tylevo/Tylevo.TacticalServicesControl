@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Exports the Fulton flight plan the plugin computes (same source files) for the Blender preview. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../project/SamSWAT.FireSupport/Unity/ExtractionTimingPolicy.cs" />
+    <Compile Include="../../../project/SamSWAT.FireSupport/Unity/ESupportType.cs" />
+    <Compile Include="../../../project/Tylevo.TacticalServicesControl.Fulton/Fulton/FultonTimingPolicy.cs" />
+    <Compile Include="../../../project/Tylevo.TacticalServicesControl.Fulton/Fulton/FultonFlightPlanner.cs" />
+    <Compile Include="../../../project/Tylevo.TacticalServicesControl.Fulton/Fulton/FultonDropPlanner.cs" />
+    <Compile Include="../../../project/Tylevo.TacticalServicesControl.Fulton/Fulton/FultonAirframe.cs" />
+    <Compile Include="../../../project/Tylevo.TacticalServicesControl.Fulton/Fulton/FultonIngress.cs" />
+    <Compile Include="../../../project/Tylevo.TacticalServicesControl.Fulton/Fulton/FultonFlightPath.cs" />
+    <Compile Include="../../../project/Tylevo.TacticalServicesControl.Fulton/Fulton/FultonGoAroundPlanner.cs" />
+    <Compile Include="../../../project/Tylevo.TacticalServicesControl.Fulton/Fulton/FultonWindMath.cs" />
+    <Compile Include="../../../project/Tylevo.TacticalServicesControl.Fulton/Fulton/FultonAircraftEffects.cs" />
+    <Compile Include="../../../project/Tylevo.TacticalServicesControl.Fulton/Fulton/FultonAudioMath.cs" />
+    <Compile Include="../../../project/Tylevo.TacticalServicesControl.Fulton/Fulton/FultonBalloonDeployment.cs" />
+    <Compile Include="../../../project/Tylevo.TacticalServicesControl.Fulton/Fulton/FultonLineTail.cs" />
+    <Compile Include="../../../project/Tylevo.TacticalServicesControl.Fulton/Fulton/FultonDangle.cs" />
+    <Compile Include="../../../project/SamSWAT.FireSupport/Unity/Fulton/FultonSkeleton.cs" />
+    <Compile Include="../../../project/SamSWAT.FireSupport/Unity/Fulton/FultonBodyPose.cs" />
+    <Compile Include="../../../project/SamSWAT.FireSupport/Unity/Fulton/FultonBodyMath.cs" />
+    <Compile Include="../../../project/SamSWAT.FireSupport/Unity/Fulton/FultonHarnessFit.cs" />
+    <Compile Include="../../../project/Tylevo.TacticalServicesControl.Fulton/Fulton/FultonHarnessRig.cs" />
+    <Compile Include="../../../project/Tylevo.TacticalServicesControl.Fulton/Fulton/FultonDonning.cs" />
+    <Compile Include="../../../project/Tylevo.TacticalServicesControl.Fulton/Fulton/FultonKitMotions.cs" />
+    <Compile Include="../../../project/Tylevo.TacticalServicesControl.Fulton/Fulton/FultonAircraftCameraPolicy.cs" />
+  </ItemGroup>
+</Project>

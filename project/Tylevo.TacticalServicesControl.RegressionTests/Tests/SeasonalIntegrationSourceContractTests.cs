@@ -617,14 +617,17 @@ internal static class SeasonalIntegrationSourceContractTests
 		AssertEx.True(catalogStart >= 0 && catalogEnd > catalogStart);
 		string catalog = mainMenu[catalogStart..catalogEnd];
 		AssertEx.Equal(
-			6,
+			9,
 			catalog.Split("new(ESupportType.", StringSplitOptions.None).Length - 1);
 		AssertEx.Contains("new(ESupportType.Strafe, \"A10\", \"A-10 STRAFE\")", catalog);
 		AssertEx.Contains("new(ESupportType.DoubleStrafe, \"DoublePass\", \"A-10 DOUBLE PASS\")", catalog);
+		AssertEx.Contains("new(ESupportType.Mortar, \"Mortar\", \"MORTAR STRIKE\")", catalog);
 		AssertEx.Contains("new(ESupportType.Extract, \"Extraction\", \"UH-60 EXTRACTION\")", catalog);
 		AssertEx.Contains("new(ESupportType.PriorityExfil, \"PriorityExfil\", \"UH-60 CARGO TRANSFER\")", catalog);
+		AssertEx.Contains("new(ESupportType.Escort, \"Escort\", \"COVERED EXTRACTION\")", catalog);
 		AssertEx.Contains("new(ESupportType.Uav, \"Uav\", \"UAV RECON\")", catalog);
 		AssertEx.Contains("new(ESupportType.FocusedSweep, \"FocusedSweep\", \"UAV FOCUSED SWEEP\")", catalog);
+		AssertEx.Contains("new(ESupportType.Fulton, \"Fulton\", \"FULTON SKYHOOK\")", catalog);
 		AssertEx.False(
 			catalog.Contains("Seasonal", StringComparison.OrdinalIgnoreCase),
 			"The pre-raid catalog must contain only TSC-owned products.");
@@ -819,7 +822,8 @@ internal static class SeasonalIntegrationSourceContractTests
 		int rowsEnd = view.IndexOf(';', rowAssignment) + 1;
 		AssertEx.True(rowsStart >= 0 && rowsEnd > rowsStart);
 		string rowConstruction = view[rowsStart..rowsEnd];
-		AssertEx.Contains("for (int index = 0; index < s_services.Length; index++)", rowConstruction);
+		// The rows are the visible services (the Fulton row only with the TSC Fulton add-on).
+		AssertEx.Contains("for (int index = 0; index < services.Length; index++)", rowConstruction);
 		AssertEx.Contains("_rows[service.Type] = new RowView", rowConstruction);
 		AssertEx.Contains("SelectStoreService(service.Type)", rowConstruction);
 		AssertEx.False(

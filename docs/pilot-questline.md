@@ -9,8 +9,7 @@ quests. Mechanic restores contact with Pilot, Pilot assembles the handset,
 and the player brings its Shoreline ground relay online. The introduction is
 designed for fresh profiles.
 
-The existing Pilot Questline 1.3.12 add-on for SPT 4.1.5 works with main TSC
-1.3.13. Keep it installed when updating the main mod. Quest content and
+The existing Pilot Questline 1.3.12 and 1.3.13 add-ons for SPT 4.1.5 work with TSC 2.0.0. Keep it installed when updating the main mod. Quest content and
 behavior are unchanged, and there is no new add-on download for this release.
 
 ## Install or remove the add-on
@@ -79,7 +78,7 @@ without completing these quests. Ambient aircraft events are independent of
 this introduction.
 
 Install matching TSC server, Core, and Fika components for every participant.
-Manual support uses service protocol 2; older peers are rejected before new
+Manual support uses service protocol 4; older peers are rejected before new
 payment. The server applies its selected access mode and issues a temporary
 profile permission token. Refresh TSC state after a server restart or a stale
 permission error. Tokens are not currency or service authorizations.
@@ -121,7 +120,7 @@ public beta and the phone acceptance report do not establish these results:
 - [ ] Completing Back on the Air grants one phone once, exposes ₽50,000
   replacements, and enables configured services with the normal prices.
 - [ ] Borrowed devices and AvailableForFinish status cannot bypass the gate
-  through phone, radial, cash, or authorization dispatch.
+  through a phone purchase or an authorization dispatch.
 - [ ] Solo and Fika human/headless hosts enforce the requester's permission;
   locked passengers can board; mixed protocol versions fail before payment.
 - [ ] Profile changes and server restarts cannot reuse another profile's

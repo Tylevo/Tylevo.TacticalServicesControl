@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "tsc-fulton-addon",
+  "description": "The TSC Fulton add-on's install layout: its DLL and its props and textures, in its own plugin folder next to TSC. TSC's own package (tools/package-layout.allowlist.json) does not carry these files.",
+  "installRoot": "BepInEx/plugins/Tylevo.TacticalServicesControl.Fulton",
+  "buildArtifact": {
+    "source": "project/Tylevo.TacticalServicesControl.Fulton/Build/SPT-4.1/netstandard2.1/Tylevo.TacticalServicesControl.Fulton.dll",
+    "destination": "BepInEx/plugins/Tylevo.TacticalServicesControl.Fulton/Tylevo.TacticalServicesControl.Fulton.dll",
+    "assemblyName": "Tylevo.TacticalServicesControl.Fulton"
+  },
+  "mirror": {
+    "source": "project/Tylevo.TacticalServicesControl.Fulton/CopyToOutput",
+    "destination": "BepInEx/plugins/Tylevo.TacticalServicesControl.Fulton",
+    "files": [
+      "THIRD_PARTY_NOTICES.txt",
+      "assets/content/fulton/fulton_balloon_albedo.jpg",
+      "assets/content/fulton/fulton_balloon_mask.png",
+      "assets/content/fulton/fulton_balloon_normal.png",
+      "assets/content/fulton/fulton_chute_albedo.jpg",
+      "assets/content/fulton/fulton_chute_mask.png",
+      "assets/content/fulton/fulton_chute_normal.png",
+      "assets/content/fulton/fulton_harness_albedo.jpg",
+      "assets/content/fulton/fulton_harness_mask.png",
+      "assets/content/fulton/fulton_harness_normal.png",
+      "assets/content/fulton/fulton_kit_albedo.jpg",
+      "assets/content/fulton/fulton_kit_icon.png",
+      "assets/content/fulton/fulton_kit_mask.png",
+      "assets/content/fulton/fulton_kit_normal.png",
+      "assets/content/fulton/fulton_neptune_albedo.jpg",
+      "assets/content/fulton/fulton_neptune_mask.png",
+      "assets/content/fulton/fulton_neptune_normal.png",
+      "assets/content/fulton/fulton_props.json",
+      "assets/content/fulton/fulton_yoke_albedo.jpg",
+      "assets/content/fulton/fulton_yoke_mask.png",
+      "assets/content/fulton/fulton_yoke_normal.png"
+    ]
+  },
+  "serverMirror": {
+    "description": "The Fulton kit item and the Pilot's kit offer. They go into TSC's server mod folder only with the add-on, so TSC alone has no Fulton kit.",
+    "source": "project/Tylevo.TacticalServicesControl.Fulton/Server",
+    "destination": "SPT_Runtime/user/mods/Tylevo.TacticalServicesControl",
+    "files": [
+      "db/CustomItems/FultonKit.json",
+      "db/CustomAssortSchemes/pilot_fulton_kit.json"
+    ]
+  }
+}

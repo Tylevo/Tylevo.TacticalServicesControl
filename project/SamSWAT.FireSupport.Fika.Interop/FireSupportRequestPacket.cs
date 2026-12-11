@@ -150,12 +150,4 @@ public class FireSupportRequestPacket : INetSerializable
 			? reader.GetString() ?? string.Empty
 			: string.Empty;
 	}
-
-	public void EnsureRequestId()
-	{
-		if (string.IsNullOrWhiteSpace(SupportRequestId))
-		{
-			SupportRequestId = Guid.NewGuid().ToString("N");
-		}
-	}
 }

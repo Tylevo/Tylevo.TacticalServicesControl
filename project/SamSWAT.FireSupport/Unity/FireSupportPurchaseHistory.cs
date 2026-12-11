@@ -18,7 +18,7 @@ public sealed class FireSupportPurchaseHistory
 			entry.PurchasedUtc != default && (entry.Currency is "RUB" or "USD" or "EUR" or "GP" or "BTC"));
 
 	public static bool IsKnownService(string service) =>
-		service is "A10" or "DoublePass" or "Extraction" or "PriorityExfil" or "Uav" or "FocusedSweep";
+		service is "A10" or "DoublePass" or "Extraction" or "PriorityExfil" or "Uav" or "FocusedSweep" or "Mortar" or "Escort" or "Fulton";
 }
 
 public sealed class FireSupportPurchaseHistoryEntry

@@ -10,7 +10,7 @@ const select = (path, options) => ({ path, label: `Label ${path}`, type: "select
 const toggle = (path) => ({ path, label: `Label ${path}`, type: "toggle" });
 function schema() {
 	return { sections: [{ id: "settings", fields: [
-		select("paymentMode", ["PhoneAuthorizations", "DirectRadial", "Hybrid"]),
+		select("paymentMode", ["PhoneAuthorizations"]),
 		select("paymentCurrency", currencies), number("requestCooldownSeconds", 0, 1800, 15),
 		toggle("purchasePersistence.enabled"), number("purchasePersistence.maxStoredAuthorizationsPerService", 1, 25),
 		number("purchasePersistence.pendingUseTimeoutSeconds", 155, 1800, 5),
@@ -79,6 +79,22 @@ test("legacy wallet presets discard the removed setting without changing prices 
 	assert.throws(() => validatePreset(partial({ paymentSource: "Wallet" }), schema()), /unsupported option/);
 	assert.throws(() => validatePreset(partial({ paymentSource: 1, "prices.A10": 73 }), schema()), /unsupported option/);
 	assert.throws(() => validatePreset(partial({ paymentSource: "carriedroubles", "prices.A10": 73 }), schema()), /unsupported option/);
+});
+
+test("presets saved with the retired YY radial payment modes import as phone payments", () => {
+	for (const mode of ["DirectRadial", "Hybrid"]) {
+		const legacy = partial({ paymentMode: mode, "prices.A10": 73 });
+		const parsed = parsePreset(JSON.stringify(legacy), schema());
+		assert.equal(parsed.settings.paymentMode, "PhoneAuthorizations");
+		assert.equal(parsed.settings["prices.A10"], 73);
+		const legacyCode = `TSC1.${Buffer.from(JSON.stringify(legacy)).toString("base64url")}`;
+		assert.deepEqual(parsePreset(legacyCode, schema()), parsed);
+		const applied = applyPreset(config(), parsed, schema());
+		assert.equal(applied.config.paymentMode, "PhoneAuthorizations");
+	}
+	for (const value of ["Cash", "hybrid", "directradial", 0, 2]) {
+		assert.throws(() => validatePreset(partial({ paymentMode: value }), schema()), /unsupported option/);
+	}
 });
 
 test("Unicode custom and built-in metadata round-trip through JSON and canonical UTF-8 share codes", () => {
@@ -211,7 +227,7 @@ test("all-scope apply returns a detached config and exact changes while retainin
 
 test("pricing scope changes only prices and currencies, preserving mode, enabled services and timing", () => {
 	const target = config();
-	const value = partial({ paymentCurrency: "USD", paymentSource: "StashRoubles", paymentMode: "Hybrid",
+	const value = partial({ paymentCurrency: "USD", paymentSource: "StashRoubles", paymentMode: "PhoneAuthorizations",
 		"requestCooldownSeconds": 60, "prices.Uav": 50, "serviceCurrencies.Uav": "Inherit", "enabled.Uav": false,
 		"uav.durationSeconds": 30, "purchasePersistence.enabled": false });
 	const result = applyPreset(target, value, schema(), "pricing");

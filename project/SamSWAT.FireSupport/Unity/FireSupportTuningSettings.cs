@@ -166,11 +166,6 @@ public static class FireSupportTuningSettings
 		return PluginSettings.A10HeadlessProjectileOwnerMode?.Value ?? A10ProjectileOwnerMode.RequesterProfile;
 	}
 
-	public static bool IsA10ClientVisualPredictionEnabled()
-	{
-		return PluginSettings.EnableA10ClientVisualPrediction?.Value == true;
-	}
-
 	public static bool IsA10HeadlessDirectDamageFallbackEnabled()
 	{
 		return PluginSettings.EnableA10HeadlessDirectDamageFallback?.Value != false;
@@ -208,11 +203,6 @@ public static class FireSupportTuningSettings
 	public static float GetConfiguredHelicopterDispatchDelay()
 	{
 		return PluginSettings.HelicopterDispatchDelay.Value;
-	}
-
-	public static float GetPriorityExfilDispatchDelay()
-	{
-		return GetHelicopterDispatchDelay(ESupportType.PriorityExfil);
 	}
 
 	public static float GetConfiguredPriorityExfilDispatchDelay()

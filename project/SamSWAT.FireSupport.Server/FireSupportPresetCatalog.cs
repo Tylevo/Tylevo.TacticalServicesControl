@@ -7,13 +7,19 @@ public static class FireSupportPresetCatalog
 {
 	public const string Format = "tsc-preset";
 	public const int FormatVersion = 1;
-	private static readonly string[] s_services = { "A10", "DoublePass", "Uav", "FocusedSweep", "Extraction", "PriorityExfil" };
+	private static readonly string[] s_services = { "A10", "DoublePass", "Uav", "FocusedSweep", "Extraction", "PriorityExfil", "Mortar", "Escort", "Fulton" };
+	// Services added after the 1.3.12 config schema. A config file from before them has no keys for them;
+	// the server gives them these values when it loads such a file, so a projection does the same.
+	private const int MortarDefaultPrice = 200000;
+	private const int EscortDefaultPrice = 300000;
+	private const int FultonDefaultPrice = 175000;
 
 	public static FireSupportPresetCollection Create(RaidOpsFireSupportServerConfig defaults)
 	{
 		Dictionary<string, object> balanced = ProjectSettings(defaults);
 		var casual = Copy(balanced);
-		SetPrices(casual, 75000, 125000, 25000, 15000, 75000, 40000);
+		SetPrices(casual, 75000, 125000, 25000, 15000, 75000, 40000, 100000, 150000);
+		casual["prices.Fulton"] = 100000;
 		casual["requestCooldownSeconds"] = 60;
 		casual["purchasePersistence.maxStoredAuthorizationsPerService"] = 5;
 		SetRecon(casual, "uav", 600, 250f, 3f);
@@ -22,7 +28,8 @@ public static class FireSupportPresetCatalog
 		SetCargo(casual, 2f, 30, 1.5f);
 
 		var hardcore = Copy(balanced);
-		SetPrices(hardcore, 500000, 800000, 200000, 100000, 400000, 250000);
+		SetPrices(hardcore, 500000, 800000, 200000, 100000, 400000, 250000, 600000, 900000);
+		hardcore["prices.Fulton"] = 600000;
 		hardcore["requestCooldownSeconds"] = 600;
 		hardcore["purchasePersistence.maxStoredAuthorizationsPerService"] = 1;
 		SetRecon(hardcore, "uav", 240, 150f, 7.5f);
@@ -31,7 +38,8 @@ public static class FireSupportPresetCatalog
 		SetCargo(hardcore, 10f, 15, 1.15f);
 
 		var barter = Copy(balanced);
-		SetPrices(barter, 1, 2, 10000, 1, 1, 2);
+		SetPrices(barter, 1, 2, 10000, 1, 1, 2, 2, 3);
+		barter["prices.Fulton"] = 2;
 		barter["paymentCurrency"] = "RUB";
 		barter["serviceCurrencies.A10"] = "GP";
 		barter["serviceCurrencies.DoublePass"] = "GP";
@@ -39,6 +47,9 @@ public static class FireSupportPresetCatalog
 		barter["serviceCurrencies.FocusedSweep"] = "GP";
 		barter["serviceCurrencies.Extraction"] = "BTC";
 		barter["serviceCurrencies.PriorityExfil"] = "GP";
+		barter["serviceCurrencies.Mortar"] = "GP";
+		barter["serviceCurrencies.Escort"] = "GP";
+		barter["serviceCurrencies.Fulton"] = "BTC";
 
 		return new FireSupportPresetCollection
 		{
@@ -73,14 +84,31 @@ public static class FireSupportPresetCatalog
 		};
 		foreach (string service in s_services)
 		{
-			settings[$"prices.{service}"] = config.Prices[service];
-			settings[$"serviceCurrencies.{service}"] = config.ServiceCurrencies[service];
-			settings[$"enabled.{service}"] = config.Enabled[service];
+			bool addedLater = service == "Mortar" || service == "Escort";
+			settings[$"prices.{service}"] = addedLater && !config.Prices.ContainsKey(service)
+				? (service == "Escort" ? EscortDefaultPrice : MortarDefaultPrice)
+				: config.Prices[service];
+			settings[$"serviceCurrencies.{service}"] = addedLater && !config.ServiceCurrencies.ContainsKey(service)
+				? "Inherit" : config.ServiceCurrencies[service];
+			settings[$"enabled.{service}"] = addedLater && !config.Enabled.ContainsKey(service) || config.Enabled[service];
 		}
 		SetRecon(settings, "uav", config.Uav.DurationSeconds, config.Uav.RangeMeters, config.Uav.ScanIntervalSeconds);
 		SetRecon(settings, "focusedSweep", config.FocusedSweep.DurationSeconds, config.FocusedSweep.RangeMeters, config.FocusedSweep.ScanIntervalSeconds);
 		SetExtraction(settings, config.Extraction.DispatchDelaySeconds, config.Extraction.WaitTimeSeconds, config.Extraction.ExtractTimeSeconds, config.Extraction.SpeedMultiplier);
 		SetCargo(settings, config.PriorityExfil.DispatchDelaySeconds, config.PriorityExfil.WaitTimeSeconds, config.PriorityExfil.SpeedMultiplier);
+		return ForThisServer(settings);
+	}
+
+	private static Dictionary<string, object> ForThisServer(Dictionary<string, object> settings)
+	{
+		if (!FireSupportServerConfigService.FultonAddonInstalled)
+		{
+			foreach (string path in settings.Keys.Where(FireSupportServerConfigService.IsFultonSetting).ToArray())
+			{
+				settings.Remove(path);
+			}
+		}
+
 		return settings;
 	}
 
@@ -106,7 +134,10 @@ public static class FireSupportPresetCatalog
 			settings[$"serviceCurrencies.{service}"] = "Inherit";
 			settings[$"enabled.{service}"] = true;
 		}
-		SetPrices(settings, 250000, 450000, 125000, 90000, 300000, 450000);
+		SetPrices(settings, 250000, 450000, 125000, 90000, 300000, 450000, MortarDefaultPrice, EscortDefaultPrice);
+		// Fulton did not exist in 1.3.12. Classic uses the price a 1.3.12
+		// config receives when the server merges the new service on load.
+		settings["prices.Fulton"] = FultonDefaultPrice;
 		SetRecon(settings, "uav", 480, 200f, 5f);
 		SetRecon(settings, "focusedSweep", 90, 100f, 0.75f);
 		SetExtraction(settings, 8f, 30, 10f, 1f);
@@ -117,9 +148,9 @@ public static class FireSupportPresetCatalog
 	private static Dictionary<string, object> Copy(Dictionary<string, object> settings) => new(settings, StringComparer.Ordinal);
 
 	private static FireSupportPreset Preset(string id, string name, string description, Dictionary<string, object> settings) =>
-		new() { Id = id, Name = name, Description = description, Settings = settings };
+		new() { Id = id, Name = name, Description = description, Settings = ForThisServer(settings) };
 
-	private static void SetPrices(Dictionary<string, object> settings, int a10, int doublePass, int uav, int focusedSweep, int extraction, int cargo)
+	private static void SetPrices(Dictionary<string, object> settings, int a10, int doublePass, int uav, int focusedSweep, int extraction, int cargo, int mortar, int escort)
 	{
 		settings["prices.A10"] = a10;
 		settings["prices.DoublePass"] = doublePass;
@@ -127,6 +158,8 @@ public static class FireSupportPresetCatalog
 		settings["prices.FocusedSweep"] = focusedSweep;
 		settings["prices.Extraction"] = extraction;
 		settings["prices.PriorityExfil"] = cargo;
+		settings["prices.Mortar"] = mortar;
+		settings["prices.Escort"] = escort;
 	}
 
 	private static void SetRecon(Dictionary<string, object> settings, string service, int duration, float range, float interval)

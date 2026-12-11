@@ -2,7 +2,7 @@
 
 Open the themed TerraGroup TSC dashboard from SPT's SIC through the launcher.
 The preset library, new default prices, and GP/BTC payment options described
-here belong to the unpublished **1.3.13 candidate**; 1.3.12 is the current release.
+here are available in the **2.0.0 candidate**.
 
 ## Open from the launcher
 
@@ -36,7 +36,7 @@ and edit again. The dashboard keeps your unsaved values when a save fails;
 reloading asks before discarding them. Saves replace the file atomically,
 and a failed write or invalid disk reload does not change the active settings.
 
-## Gameplay presets (candidate 1.3.13)
+## Gameplay presets
 
 Open **Gameplay presets** in the themed dashboard. **Balanced, Casual,
 Hardcore, Barter, and Classic 1.3.12** are built in. The preset controls use

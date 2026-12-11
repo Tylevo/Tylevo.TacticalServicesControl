@@ -83,8 +83,13 @@ elements.presetFile.addEventListener("change", () => run(async () => {
 const serviceMetaRules = [
 	{ key: "a10", title: "A-10 Strafe", code: "CAS", summary: "Autocannon strike", pattern: /a-?10|strafe(?!.*double)/i },
 	{ key: "double-pass", title: "Double Pass", code: "CAS+", summary: "Second A-10 pass", pattern: /double/i },
+	{ key: "mortar", title: "Mortar Strike", code: "ART", summary: "Needs the Mortar Strikes mod", pattern: /mortar/i },
+	// The persisted config key remains Escort so held authorizations carry
+	// forward; the product in that slot is now the covered extraction.
+	{ key: "escort", title: "Covered Extraction", code: "CVX", summary: "Needs the HH-60 add-on; solo raids that you host", pattern: /escort/i },
 	{ key: "uav", title: "UAV Recon", code: "REC", summary: "Wide-area scan", pattern: /\buav\b/i },
 	{ key: "focused", title: "Focused Sweep", code: "REC+", summary: "Tighter scan radius", pattern: /focused/i },
+	{ key: "fulton", title: "Fulton Skyhook", code: "FUL", summary: "Balloon pickup (single-player)", pattern: /fulton/i },
 	{ key: "extraction", title: "UH-60 Extraction", code: "EXT", summary: "Combat pickup", pattern: /extraction(?!.*priority)|extract(?!.*priority)/i },
 	// The persisted config path remains PriorityExfil for released-config
 	// compatibility; the product occupying that slot is now Cargo Transfer.
@@ -98,13 +103,14 @@ const sectionIntros = {
 	payment: "Select which wallet supplies the configured payment currency.",
 	services: "Enable or lock service packages before players can purchase them.",
 	recon: "UAV and focused sweep scan timing, range, and refresh behavior.",
-	extraction: "UH-60 extraction and cargo-transfer dispatch, wait, arrival, and cargo grid size. Larger items occupy multiple inventory cells.",
-	fire: "A-10, double-pass, and fire support behavior.",
+	extraction: "UH-60 extraction and cargo-transfer dispatch, wait, arrival, and cargo grid size. Larger items occupy multiple inventory cells. The covered extraction uses the extraction timing.",
+	fire: "A-10, double-pass, mortar, and fire support behavior.",
 	diagnostics: "Live route and server state."
 };
 
 const fieldHelp = {
 	"prices.PriorityExfil": "Includes dispatch and sending your items home. No extra charge at the helicopter.",
+	"prices.Fulton": "Charged when the pickup aircraft catches the line; refunded if the pickup misses. Single-player only.",
 	"priorityExfil.gridWidth": "0 uses native width; 1-10 sets cargo columns. Applies when cargo next opens.",
 	"priorityExfil.gridHeight": "0 uses native height; 1-30 sets cargo rows. Applies when cargo next opens."
 };

@@ -41,7 +41,10 @@ public sealed partial class MainMenuPurchaseController
 		string key = type switch
 		{
 			ESupportType.Strafe or ESupportType.DoubleStrafe => "a10-detail.png",
-			ESupportType.Extract or ESupportType.PriorityExfil => "uh60-detail.png",
+			ESupportType.Extract or ESupportType.PriorityExfil or ESupportType.Escort => "uh60-detail.png",
+			ESupportType.Fulton => "fulton-detail.png",
+			// No render exists for the mortar, so its service icon is shown.
+			ESupportType.Mortar => string.Empty,
 			_ => "a10-detail.png"
 		};
 		// Offline renders of the shipped models retain their complete silhouette.
@@ -55,7 +58,8 @@ public sealed partial class MainMenuPurchaseController
 	{
 		if (string.IsNullOrWhiteSpace(key) || width <= 0f || height <= 0f) return null;
 		key = key.ToLowerInvariant();
-		if (key is not ("pilot-banner.png" or "pilot-portrait.png" or "a10-detail.png" or "uh60-detail.png")) return null;
+		if (key is not ("pilot-banner.png" or "pilot-portrait.png" or "a10-detail.png" or "uh60-detail.png" or
+		    "fulton-detail.png")) return null;
 
 		// Quantize only the cache key, so normal layout changes cannot accumulate
 		// an unbounded collection of nearly identical cover sprites.
