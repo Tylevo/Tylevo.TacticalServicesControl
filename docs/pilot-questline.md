@@ -89,7 +89,7 @@ The quest IDs are `66f51f3a0000000000000b01`,
 `66f51f3a0000000000000b02`, and `66f51f3a0000000000000b03`, in order.
 The base archive contains no quest or repeater stock data. The optional
 `addons/pilot-questline/` content supplies its version manifest, quests,
-locales, and repeater assortment. WTT 3.0.6 registers that content through its
+locales, and repeater assortment. WTT 3.0.8 registers that content through its
 native loaders only when the add-on is installed. Back on the Air
 uses Shoreline's existing `place_SIGNAL_03_1` zone with Radio repeater
 `63a0b2eabea67a6d93009e52`; it does not modify vanilla Signal quests.

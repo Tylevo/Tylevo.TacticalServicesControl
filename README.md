@@ -13,7 +13,7 @@ Call in an A-10 strike, arrange a helicopter extraction or cargo pickup, and loc
 
 [Candidate notes](docs/release-notes-v2.0.0.md) Â· [Installation guide](docs/dependencies.md) Â· [TSC releases](https://github.com/Tylevo/Tylevo.TacticalServicesControl/releases)
 
-Install **UnityToolkit 2.0.2** and **WTT CommonLib 3.0.6** separately. For co-op mortar, install Harmony's [Fika Sync add-on](https://sp-mod.com/index.php/addon/170/fika-sync-bring-back-artillery-strikes) alongside [Bring Back Artillery Strikes](https://sp-mod.com/index.php/mod/3182/bring-back-artillery-strikes). See the [Fika guide](docs/fika.md).
+Install **UnityToolkit 2.0.2** and **WTT CommonLib 3.0.8** separately. For co-op mortar, install Harmony's [Fika Sync add-on](https://sp-mod.com/index.php/addon/170/fika-sync-bring-back-artillery-strikes) alongside [Bring Back Artillery Strikes](https://sp-mod.com/index.php/mod/3182/bring-back-artillery-strikes). See the [Fika guide](docs/fika.md).
 
 ## New in 2.0.0
 
@@ -97,7 +97,7 @@ Phone deployment, camera targeting, A-10 Double Pass, UAV Recon, and Focused Swe
 For an existing SPT 4.1.x installation, back up your profiles and TSC's complete `config/` and `storage/` directories before updating to 4.1.5. The TSC ZIP does not overwrite those folders.
 
 1. Close the game, launcher, and SPT server.
-2. Install the standalone [**UnityToolkit 2.0.2** package](https://github.com/Tylevo/UnityToolkit-New/releases/tag/v2.0.2), then install [WTT CommonLib 3.0.6](https://github.com/WelcomeToThursday/WTT-CommonLib/releases/tag/v3.0.6), including its client, server, and serialization prepatcher components.
+2. Install the standalone [**UnityToolkit 2.0.2** package](https://github.com/Tylevo/UnityToolkit-New/releases/tag/v2.0.2), then install [WTT CommonLib 3.0.8](https://sp-mod.com/mod/2310/wtt-commonlib), including its client, server, and serialization prepatcher components.
 3. Extract the **full TSC ZIP** into your SPT 4.1.5 root. Merge the `BepInEx` and `SPT_Runtime` folders and replace old mod files when prompted.
 4. If you use quest progression, keep the existing **Pilot Questline 1.3.12 add-on for SPT 4.1.5**, or install it from its existing download. Main TSC 2.0.0 accepts it without an add-on update. It adds server content and uses the same TSC client. Skip it for immediate access through Pilot.
 5. Start the SPT server, then the launcher and game.

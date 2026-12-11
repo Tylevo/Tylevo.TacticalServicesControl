@@ -2,6 +2,8 @@
 
 ## 2.0.0 - Public Beta (unreleased)
 
+- Updated the build references and install guidance to WTT CommonLib 3.0.8. Install CommonLib separately.
+
 - Added UH-60 hoist pickup. Clip onto the hook, ride in the v2 harness, and keep the equipped weapon in hand during the lift.
 - Added rotor wash that strengthens as the helicopter descends. Adjust its strength in F12.
 - Added the wrist-mounted TerraGroup Uplink and a separate wrist zoom setting.

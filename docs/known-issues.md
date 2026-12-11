@@ -1,8 +1,8 @@
 # Known issues
 
-Current release: **TSC v1.3.12 for SPT 4.1.5**, with standalone
-**UnityToolkit 2.0.2** and WTT CommonLib 3.0.6. The maintainer accepted the
-phone movement and sprint zoom changes in-game. Custom cargo grids passed
+The **TSC v2.0.0** candidate builds against SPT 4.1.5 with standalone
+**UnityToolkit 2.0.2** and **WTT CommonLib 3.0.8**. The maintainer accepted the
+phone movement and sprint zoom changes in-game on v1.3.12. Custom cargo grids passed
 configuration/editor checks; their layout and delivery still need gameplay
 coverage. See the [validation record](validation/v1.3.12.md).
 

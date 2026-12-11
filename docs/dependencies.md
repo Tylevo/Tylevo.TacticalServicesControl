@@ -4,8 +4,8 @@
 [**UnityToolkit 2.0.2** package](https://github.com/Tylevo/UnityToolkit-New/releases/tag/v2.0.2) separately;
 do not substitute the older 2.0.1 binary.
 
-Install **WTT Client CommonLib and WTT Server CommonLib 3.0.6** separately from
-the [official WTT release](https://github.com/WelcomeToThursday/WTT-CommonLib/releases/tag/v3.0.6),
+Install **WTT Client CommonLib and WTT Server CommonLib 3.0.8** separately from
+the [official WTT release](https://sp-mod.com/mod/2310/wtt-commonlib),
 including its serialization prepatcher. Fika is optional; solo play does not
 need it.
 

@@ -1,7 +1,7 @@
 # TSC documentation
 
-Current release: **TSC v1.3.12 for SPT 4.1.5**, requiring standalone
-**UnityToolkit 2.0.2** and WTT CommonLib 3.0.6.
+Release candidate: **TSC v2.0.0 for SPT 4.1.5**, using standalone
+**UnityToolkit 2.0.2** and WTT CommonLib 3.0.8.
 
 ## Playing TSC
 

@@ -13,8 +13,8 @@ This repository does not include proprietary EFT or SPT assemblies. Provide loca
 - .NET SDK 10.0.201, pinned by `global.json` and the CI workflow with SDK
   roll-forward disabled.
 - SPT 4.1.5 reference assemblies from a clean installation.
-- WTT Client CommonLib and WTT Server CommonLib `3.0.6`, installed separately
-  from the official `v3.0.6` release, including its serialization prepatcher.
+- WTT Client CommonLib and WTT Server CommonLib `3.0.8`, installed separately
+  from the [official Forge listing](https://sp-mod.com/mod/2310/wtt-commonlib), including its serialization prepatcher.
 - The standalone UnityToolkit `2.0.2` update, built against SPT 4.1.5.
   See the [Toolkit build guide](tools/dependencies/unitytoolkit/README.md) for
   its upstream source and build evidence. The original `2.0.1` binary is not

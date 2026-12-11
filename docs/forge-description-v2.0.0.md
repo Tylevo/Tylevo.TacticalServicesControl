@@ -15,7 +15,7 @@ Covered extraction requires the separate HH-60 add-on. Fulton Skyhook is outside
 ## Dependencies
 
 - [UnityToolkit 2.0.2](https://github.com/Tylevo/UnityToolkit-New/releases/tag/v2.0.2).
-- [WTT CommonLib 3.0.6](https://github.com/WelcomeToThursday/WTT-CommonLib/releases/tag/v3.0.6). Install the client, server and serialization prepatcher components.
+- [WTT CommonLib 3.0.8](https://sp-mod.com/mod/2310/wtt-commonlib). Install the client, server and serialization prepatcher components.
 - **Mortar support only.** Install Harmony’s [Bring Back Artillery Strikes](https://sp-mod.com/index.php/mod/3182/bring-back-artillery-strikes).
 - **Co-op mortar only.** Also install Harmony’s [Fika Sync add-on](https://sp-mod.com/index.php/addon/170/fika-sync-bring-back-artillery-strikes) on every Fika client and the headless host. Co-op mortar sync was tested on Fika 2.4.6 with a headless host.
 

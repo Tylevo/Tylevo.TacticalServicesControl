@@ -65,11 +65,9 @@ SOFTWARE.
 
 ## Runtime Dependencies Installed Separately
 
-UnityToolkit 2.0.2 and WTT CommonLib 3.0.6 are required separately. WTT's
+UnityToolkit 2.0.2 and WTT CommonLib 3.0.8 are required separately. WTT's
 client, server, and serialization prepatcher components are all needed.
-Project Fika is optional for multiplayer testing. None of these dependency
-binaries are bundled in the TSC ZIP. The new TSC 1.3.11/Toolkit 2.0.2 pair
-still needs its own validation; current Fika multiplayer remains untested.
+Project Fika is optional for co-op play. Install these dependencies separately.
 
 ## Mortar support dependencies (harmonyzt)
 
